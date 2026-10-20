@@ -15,7 +15,7 @@ import {
   sessionCookie,
   verifySecret,
 } from './auth.ts'
-import { openJsonDb, type DbData, type StoredPatient, type StoredSession } from './db.ts'
+import type { DbData, JsonDb, StoredPatient, StoredSession } from './db.ts'
 import { createSeed } from './seed.ts'
 import {
   ValidationError,
@@ -48,6 +48,7 @@ interface Ctx {
 type Handler = (ctx: Ctx) => Promise<unknown>
 
 export interface ApiOptions {
+  db: JsonDb
   /** Permite POST /api/reset (restaurar dados de demonstração). Desligado em produção. */
   allowReset: boolean
 }
@@ -98,8 +99,8 @@ function applyInput(target: StoredPatient, input: PatientInput) {
   }
 }
 
-export function createApi(dbPath: string, options: ApiOptions) {
-  const db = openJsonDb(dbPath, createSeed)
+export function createApi(options: ApiOptions) {
+  const { db } = options
   const loginLimiter = createRateLimiter(8, 15 * 60_000)
 
   // --- sessão ------------------------------------------------------------------------------

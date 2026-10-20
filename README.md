@@ -13,7 +13,7 @@ Web app de acompanhamento pós-cirúrgico odontológico (React + TypeScript + Vi
 
 Cada conta é redirecionada para a sua área; a outra fica inacessível (no app e na API). Anotações internas do cirurgião nunca são enviadas ao paciente.
 
-**Contas de demonstração** (criadas na primeira execução; a tela de login mostra atalhos em `npm run dev`):
+**Contas de demonstração** (criadas em `npm run dev`, onde a tela de login mostra atalhos; em produção só com `DEMO_DATA=true`):
 
 - Cirurgião: `roberto@clinica.demo` / `demo1234`
 - Paciente: telefone `11987654321`, código `123456` (outros em `src/data/demoAccounts.ts`)
@@ -28,7 +28,7 @@ Cada conta é redirecionada para a sua área; a outra fica inacessível (no app 
 
 ## Banco de dados (JSON)
 
-Fica em `server/data/db.json` (coleções `surgeons`, `patients`, `sessions`), criado automaticamente com os dados de demonstração. Um banco no formato antigo (sem contas) é salvo como `.bak` e recriado. Para usar outro arquivo, defina `DB_PATH`.
+Um único documento JSON (coleções `surgeons`, `patients`, `sessions`). Localmente fica em `server/data/db.json` (outro arquivo: `DB_PATH`); na Vercel, numa chave do Upstash Redis, com gravação atômica que evita perder alterações simultâneas. Em `npm run dev` ele é criado com os dados de demonstração. Um banco local no formato antigo (sem contas) é salvo como `.bak` e recriado.
 
 | Método | Rota | Conta | Uso |
 | --- | --- | --- | --- |
@@ -54,7 +54,8 @@ npm run dev        # desenvolvimento (já inclui a API)
 npm test           # testes (triagem e medicação)
 npm run lint       # oxlint
 npm run build      # checagem de tipos + build de produção em dist/
-npm start          # produção: API + build (porta 3001 ou PORT)
+npm start          # produção em servidor Node próprio (porta 3001 ou PORT)
+npm run build:vercel  # build para a Vercel (usado automaticamente pelo vercel.json)
 ```
 
 ## Estrutura
@@ -70,8 +71,9 @@ src/
   lib/triage.ts           regras de triagem (com testes)
   lib/medication.ts       cálculo de próxima dose/atraso (com testes)
 server/
-  index.ts                servidor de produção
-  api.ts · db.ts          rotas da API e banco JSON
+  index.ts                servidor Node próprio (npm start)
+  vercel.ts               função serverless da Vercel (banco no Upstash Redis)
+  api.ts · db.ts          rotas da API e banco JSON (arquivo ou Redis)
   auth.ts                 hash, sessões, cookies e limite de tentativas
   validate.ts · seed.ts   validação e dados de demonstração
 ```
@@ -87,6 +89,20 @@ A instalação exige **HTTPS**, então publique o app (veja Deploy). `npm run de
 
 ## Deploy
 
-Como há um banco em arquivo, publique em um host que rode Node com disco persistente (VPS, Render, Railway, Fly.io…), atrás de HTTPS: `npm ci && npm run build && npm start`. Hospedagens só de arquivos estáticos (Vercel/Netlify) não servem para a API.
+Em produção o banco começa **vazio**: o primeiro cirurgião cria a conta em `/cadastro`. Para ter as contas de demonstração, defina `DEMO_DATA=true` (não use com pacientes reais: as senhas da demo são públicas).
+
+### Vercel
+
+O `vercel.json` já configura tudo: o build (`npm run build:vercel`) gera a saída da Vercel com os arquivos do app, a API como função serverless e o redirecionamento das rotas. Como a Vercel não tem disco permanente, o documento JSON fica no **Upstash Redis**:
+
+1. No projeto da Vercel: **Storage → Create Database → Upstash for Redis** (plano gratuito) e conecte ao projeto. Isso cria as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN`.
+2. Faça um novo deploy (**Deployments → Redeploy**), pois as variáveis só valem para deploys feitos depois de criadas.
+3. Acesse `/cadastro` e crie a conta de cirurgião.
+
+Se o Redis não estiver conectado, o login mostra "Banco de dados não configurado". Também funcionam as variáveis `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` de um banco criado direto no console do Upstash.
+
+### Servidor Node próprio
+
+Em um host com disco persistente (VPS, Render, Railway, Fly.io…), atrás de HTTPS: `npm ci && npm run build && npm start`. O banco fica em `server/data/db.json`.
 
 > As regras de triagem são um apoio à comunicação com a equipe clínica e não substituem avaliação profissional.

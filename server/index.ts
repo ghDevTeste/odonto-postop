@@ -6,6 +6,8 @@ import { createServer } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createApi } from './api.ts'
+import { openJsonDb } from './db.ts'
+import { initialData } from './seed.ts'
 
 const root = resolve(fileURLToPath(import.meta.url), '../..')
 const dist = join(root, 'dist')
@@ -23,8 +25,12 @@ const MIME: Record<string, string> = {
   '.ico': 'image/x-icon',
 }
 
-// Restaurar a demonstração apaga o banco: só com ALLOW_DEMO_RESET=true.
-const api = createApi(dbPath, { allowReset: process.env.ALLOW_DEMO_RESET === 'true' })
+const api = createApi({
+  // Banco novo começa vazio; DEMO_DATA=true cria as contas de demonstração.
+  db: openJsonDb(dbPath, initialData(process.env.DEMO_DATA === 'true')),
+  // Restaurar a demonstração apaga o banco: só com ALLOW_DEMO_RESET=true.
+  allowReset: process.env.ALLOW_DEMO_RESET === 'true',
+})
 
 async function serveStatic(pathname: string, res: import('node:http').ServerResponse) {
   const file = normalize(join(dist, decodeURIComponent(pathname)))

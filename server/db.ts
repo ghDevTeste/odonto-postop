@@ -38,10 +38,11 @@ export interface DbData {
 
 export interface JsonDb {
   read: () => Promise<DbData>
-  /** Executa `fn` sobre os dados e grava o resultado no disco. */
+  /** Executa `fn` sobre os dados e grava o resultado. */
   update: <T>(fn: (data: DbData) => T | Promise<T>) => Promise<T>
 }
 
+/** Banco em arquivo local (desenvolvimento e servidores com disco permanente). */
 export function openJsonDb(path: string, seed: () => Promise<DbData>): JsonDb {
   let cache: DbData | null = null
   let queue: Promise<unknown> = Promise.resolve()
@@ -62,9 +63,9 @@ export function openJsonDb(path: string, seed: () => Promise<DbData>): JsonDb {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
     }
     if (stored && stored.version !== DB_VERSION) {
-      // Formato antigo (sem contas): os dados eram só de demonstração, então são recriados.
+      // Formato antigo (sem contas): os dados eram só de demonstração, então o banco é recriado.
       await rename(path, `${path}.v${stored.version ?? 1}.bak`)
-      console.warn(`db.json em formato antigo; backup salvo e banco recriado com dados de demonstração.`)
+      console.warn(`db.json em formato antigo; backup salvo e banco recriado.`)
       stored = null
     }
     if (!stored) {
@@ -90,5 +91,54 @@ export function openJsonDb(path: string, seed: () => Promise<DbData>): JsonDb {
         await persist(data)
         return result
       }),
+  }
+}
+
+/** O mínimo de um cliente Redis (ex.: @upstash/redis) que o banco precisa. */
+export interface RedisLike {
+  mget: (keys: string[]) => Promise<(string | null)[]>
+  eval: (script: string, keys: string[], args: string[]) => Promise<unknown>
+}
+
+// Grava o documento só se a revisão não mudou desde a leitura (compare-and-set atômico no Redis).
+const COMPARE_AND_SET = `
+local current = redis.call('GET', KEYS[2])
+if (current or '0') ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[1], ARGV[2])
+redis.call('SET', KEYS[2], tostring(tonumber(ARGV[1]) + 1))
+return 1
+`
+
+/**
+ * O mesmo documento JSON guardado numa chave do Redis, para hospedagens sem disco (ex.: Vercel).
+ * Sem cache em memória: cada instância serverless sempre lê o estado atual, e gravações
+ * concorrentes são resolvidas com nova tentativa.
+ */
+export function openRedisDb(redis: RedisLike, key: string, seed: () => Promise<DbData>): JsonDb {
+  const revKey = `${key}:rev`
+
+  async function load(): Promise<{ data: DbData; rev: string }> {
+    let [json, rev] = await redis.mget([key, revKey])
+    if (!json) {
+      // Banco vazio: grava os dados iniciais uma única vez (se outra instância chegar antes,
+      // o compare-and-set falha) e relê, para todos usarem os mesmos dados.
+      await redis.eval(COMPARE_AND_SET, [key, revKey], ['0', JSON.stringify(await seed())])
+      ;[json, rev] = await redis.mget([key, revKey])
+      if (!json) throw new Error('Não foi possível inicializar o banco')
+    }
+    return { data: JSON.parse(json) as DbData, rev: rev ?? '0' }
+  }
+
+  return {
+    read: async () => (await load()).data,
+    update: async (fn) => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data, rev } = await load()
+        const result = await fn(data)
+        const saved = await redis.eval(COMPARE_AND_SET, [key, revKey], [rev, JSON.stringify(data)])
+        if (Number(saved) === 1) return result
+      }
+      throw new Error('Banco ocupado; tente novamente')
+    },
   }
 }

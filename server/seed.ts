@@ -147,3 +147,11 @@ export async function createSeed(now = Date.now()): Promise<DbData> {
     sessions: [],
   }
 }
+
+/** Banco vazio, usado em produção: o primeiro cirurgião cria a conta em /cadastro. */
+export async function createEmptyDb(): Promise<DbData> {
+  return { version: DB_VERSION, surgeons: [], patients: [], sessions: [] }
+}
+
+/** Dados iniciais do banco: demonstração ou vazio. */
+export const initialData = (demo: boolean) => (demo ? createSeed : createEmptyDb)
