@@ -26,6 +26,12 @@ const int = (v: unknown, min: number, max: number, fallback: number) => {
 const oneOf = <T extends string>(v: unknown, options: readonly T[], fallback: T): T =>
   options.includes(v as T) ? (v as T) : fallback
 
+/** Só dígitos, sem o código do país (55): o app guarda DDD + número (10 ou 11 dígitos). */
+const phoneDigits = (v: unknown) => {
+  const digits = str(v, 24).replace(/\D/g, '')
+  return digits.length >= 12 && digits.startsWith('55') ? digits.slice(2) : digits
+}
+
 const MED_COLORS: readonly MedColor[] = ['indigo', 'rose', 'amber', 'sky', 'violet']
 const STATUSES: readonly PatientStatus[] = ['ativo', 'alta']
 
@@ -57,15 +63,19 @@ function tip(v: unknown, i: number, errors: string[]): CareTip | null {
 
 /** Valida e normaliza os dados de um paciente enviados pelo portal. */
 export function parsePatientInput(body: unknown): PatientInput {
-  if (!isObj(body)) throw new ValidationError(['Corpo da requisição inválido'])
+  if (!isObj(body)) throw new ValidationError(['Dados inválidos'])
   const errors: string[] = []
 
   const name = str(body.name, 120)
-  const phone = str(body.phone, 20).replace(/\D/g, '')
+  const phone = phoneDigits(body.phone)
+  const dentistName = str(body.dentistName, 120)
+  const dentistPhone = phoneDigits(body.dentistPhone)
   const procedure = str(body.procedure, 200)
   const surgery = new Date(str(body.surgeryDate, 40))
   if (!name) errors.push('Informe o nome do paciente')
-  if (phone.length < 10 || phone.length > 13) errors.push('Telefone do paciente inválido (DDD + número)')
+  if (phone.length < 10 || phone.length > 11) errors.push('Telefone do paciente inválido (DDD + número)')
+  if (!dentistName) errors.push('Informe o nome do cirurgião responsável')
+  if (dentistPhone.length < 10 || dentistPhone.length > 11) errors.push('Telefone do cirurgião inválido (DDD + número)')
   if (!procedure) errors.push('Informe o procedimento')
   if (Number.isNaN(surgery.getTime())) errors.push('Data da cirurgia inválida')
 
@@ -87,8 +97,8 @@ export function parsePatientInput(body: unknown): PatientInput {
     phone,
     procedure,
     surgeryDate: surgery.toISOString(),
-    dentistName: str(body.dentistName, 120),
-    dentistPhone: str(body.dentistPhone, 20).replace(/\D/g, ''),
+    dentistName,
+    dentistPhone,
     notes: str(body.notes, 2000),
     status: oneOf(body.status, STATUSES, 'ativo'),
     routine: {
@@ -129,11 +139,11 @@ export function parseSurgeonRegistration(body: unknown) {
   const errors: string[] = []
   const name = str(body.name, 120)
   const email = str(body.email, 200).toLowerCase()
-  const phone = str(body.phone, 20).replace(/\D/g, '')
+  const phone = phoneDigits(body.phone)
   const password = typeof body.password === 'string' ? body.password : ''
   if (!name) errors.push('Informe seu nome')
   if (!EMAIL_RE.test(email)) errors.push('E-mail inválido')
-  if (phone.length < 10 || phone.length > 13) errors.push('Telefone inválido (DDD + número)')
+  if (phone.length < 10 || phone.length > 11) errors.push('Telefone inválido (DDD + número)')
   if (password.length < 8) errors.push('A senha precisa ter pelo menos 8 caracteres')
   if (password.length > 200) errors.push('Senha longa demais')
   if (errors.length) throw new ValidationError(errors)
@@ -158,5 +168,5 @@ export function parseLogin(body: unknown): LoginInput {
     if (!phone || code.length !== 6) throw new ValidationError(['Informe o telefone e o código de 6 dígitos'])
     return { role: 'paciente', phone, code }
   }
-  throw new ValidationError(['Tipo de conta inválido'])
+  throw new ValidationError(['Escolha entre paciente e cirurgião'])
 }

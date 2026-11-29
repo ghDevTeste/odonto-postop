@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { GuestOnly, PatientArea, RequireRole, SurgeonArea } from './components/Areas'
+import CarePage from './pages/CarePage'
 import CheckInPage from './pages/CheckInPage'
 import DentistPage from './pages/DentistPage'
 import HomePage from './pages/HomePage'
@@ -21,6 +22,7 @@ export default function App() {
       <Route element={<RequireRole role="paciente"><PatientArea /></RequireRole>}>
         <Route index element={<HomePage />} />
         <Route path="checkin" element={<CheckInPage />} />
+        <Route path="cuidados" element={<CarePage />} />
         <Route path="fotos" element={<PhotosPage />} />
         <Route path="remedios" element={<MedicationsPage />} />
       </Route>

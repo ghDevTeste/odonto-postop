@@ -1,5 +1,5 @@
-import { Camera, ClipboardCheck, Download, Home, Loader2, Pill, RotateCcw, Upload, UserPlus, Users } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { Camera, ClipboardCheck, Database, HeartPulse, Home, Loader2, Phone, Pill, UserPlus, Users } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { getDoseStatus } from '../lib/medication'
 import { isSameDay, useNow } from '../lib/time'
@@ -7,6 +7,8 @@ import { useAuth } from '../store/AuthStore'
 import { PatientDataProvider, usePatientStore } from '../store/PatientStore'
 import { SurgeonDataProvider, useSurgeonStore } from '../store/SurgeonStore'
 import type { Role } from '../types'
+import { toE164 } from '../lib/whatsapp'
+import DataDialog from './DataDialog'
 import Layout, { Toast, sidebarButton, type NavItem } from './Layout'
 
 // eslint-disable-next-line react/only-export-components
@@ -68,6 +70,7 @@ function PatientShell({ fallbackName }: { fallbackName: string }) {
       icon: ClipboardCheck,
       badge: patient?.status === 'ativo' && !patient.checkIns.some((c) => isSameDay(c.createdAt, now)),
     },
+    { to: '/cuidados', label: 'Cuidados', icon: HeartPulse },
     { to: '/fotos', label: 'Fotos', icon: Camera },
     {
       to: '/remedios',
@@ -84,6 +87,18 @@ function PatientShell({ fallbackName }: { fallbackName: string }) {
       nav={nav}
       meds={meds}
       data={{ status, error, reload }}
+      headerExtra={
+        patient && (
+          <a
+            href={`tel:${toE164(patient.dentistPhone)}`}
+            aria-label="Ligar para a clínica"
+            title="Ligar para a clínica"
+            className="rounded-lg bg-rose-600 p-2 text-white"
+          >
+            <Phone className="size-4" />
+          </a>
+        )
+      }
     />
   )
 }
@@ -101,8 +116,8 @@ export function SurgeonArea() {
 }
 
 function SurgeonShell() {
-  const { surgeon, status, error, reload, exportDb, importDb, resetDb } = useSurgeonStore()
-  const fileInput = useRef<HTMLInputElement>(null)
+  const { surgeon, status, error, reload } = useSurgeonStore()
+  const [dataOpen, setDataOpen] = useState(false)
 
   const nav: NavItem[] = [
     { to: '/dentista', label: 'Pacientes', icon: Users, end: true },
@@ -110,44 +125,21 @@ function SurgeonShell() {
   ]
 
   return (
-    <Layout
-      area="Cirurgião"
-      userName={surgeon.name}
-      nav={nav}
-      data={{ status, error, reload }}
-      sidebarExtra={
-        <>
-          <button onClick={() => void exportDb()} className={sidebarButton}>
-            <Download className="size-4" />
-            Exportar db.json
+    <>
+      <Layout
+        area="Cirurgião"
+        userName={surgeon.name}
+        nav={nav}
+        data={{ status, error, reload }}
+        onOpenData={() => setDataOpen(true)}
+        sidebarExtra={
+          <button onClick={() => setDataOpen(true)} className={sidebarButton}>
+            <Database className="size-4" />
+            Dados e publicação
           </button>
-          <button onClick={() => fileInput.current?.click()} className={sidebarButton}>
-            <Upload className="size-4" />
-            Importar db.json
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file && confirm('Importar este arquivo? Os dados deste aparelho serão substituídos.')) void importDb(file)
-            }}
-          />
-          <button
-            onClick={() =>
-              confirm('Voltar ao db.json publicado no site? As alterações feitas neste aparelho serão descartadas.') &&
-              void resetDb()
-            }
-            className={sidebarButton}
-          >
-            <RotateCcw className="size-4" />
-            Restaurar do site
-          </button>
-        </>
-      }
-    />
+        }
+      />
+      {dataOpen && <DataDialog onClose={() => setDataOpen(false)} />}
+    </>
   )
 }

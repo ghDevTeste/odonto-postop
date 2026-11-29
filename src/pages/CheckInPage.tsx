@@ -4,6 +4,7 @@ import {
   ChevronRight,
   HeartPulse,
   MessageCircle,
+  Phone,
   Pill,
   Send,
   Zap,
@@ -25,7 +26,7 @@ import {
   TRIAGE_STYLE,
 } from '../lib/labels'
 import { formatDayTime, recoveryDay } from '../lib/time'
-import { whatsappLink } from '../lib/whatsapp'
+import { toE164, whatsappLink } from '../lib/whatsapp'
 import { ApiError } from '../lib/api'
 import { usePatient, usePatientStore } from '../store/PatientStore'
 import type { Bleeding, CheckInForm, CheckInRecord, PainEvolution, ParesthesiaSite, PatientRecord, Swelling } from '../types'
@@ -90,7 +91,7 @@ export default function CheckInPage() {
 
   return (
     <div className="mx-auto max-w-2xl animate-fade-in space-y-5">
-      <PageHeader title="Check-in de sintomas" subtitle="Suas respostas são avaliadas e enviadas à equipe clínica." />
+      <PageHeader title="Check-in de sintomas" subtitle="Suas respostas são avaliadas aqui e ficam salvas neste aparelho. Depois você envia o relatório à clínica pelo WhatsApp." />
 
       {/* Progresso */}
       <div className="space-y-2">
@@ -479,6 +480,15 @@ function TriageResultView({
         </ul>
       </Card>
 
+      {level === 'VERMELHO' && (
+        <a href={`tel:${toE164(patient.dentistPhone)}`} className={cn(buttonStyles.danger, 'w-full py-3')}>
+          <Phone className="size-4" />
+          Ligar para {patient.dentistName} agora
+        </a>
+      )}
+      <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+        A clínica ainda <strong>não recebeu</strong> este resultado: toque em “Enviar relatório no WhatsApp”.
+      </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <a
           href={whatsappLink(patient.dentistPhone, buildReport(record, patient))}

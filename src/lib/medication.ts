@@ -15,7 +15,8 @@ export const EARLY_WINDOW = 30 * MINUTE
 export const LATE_TOLERANCE = 15 * MINUTE
 
 export function courseDay(med: Medication, now: number): number {
-  return Math.floor((now - new Date(med.startDate).getTime()) / DAY) + 1
+  // Cirurgia ainda no futuro: o tratamento conta como dia 1 (nunca dia 0 ou negativo).
+  return Math.max(1, Math.floor((now - new Date(med.startDate).getTime()) / DAY) + 1)
 }
 
 export function getDoseStatus(med: Medication, now: number): DoseStatus {

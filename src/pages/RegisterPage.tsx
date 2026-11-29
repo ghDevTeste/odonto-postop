@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import AuthCard, { AuthError, AuthField, authInput } from '../components/AuthCard'
+import PhoneInput from '../components/PhoneInput'
 import { ApiError } from '../lib/api'
 import { buttonStyles, cn } from '../lib/styles'
 import { useAuth } from '../store/AuthStore'
@@ -43,7 +44,7 @@ export default function RegisterPage() {
           <input className={authInput} type="email" autoComplete="email" value={form.email} onChange={set('email')} required />
         </AuthField>
         <AuthField label="Telefone de contato" hint="Exibido aos pacientes para dúvidas e emergências.">
-          <input className={authInput} type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} required />
+          <PhoneInput className={authInput} value={form.phone} onChange={(phone) => setForm((f) => ({ ...f, phone }))} required />
         </AuthField>
         <AuthField label="Senha" hint="Mínimo de 8 caracteres.">
           <input className={authInput} type="password" autoComplete="new-password" minLength={8} value={form.password} onChange={set('password')} required />

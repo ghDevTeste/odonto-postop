@@ -29,7 +29,8 @@ import { dosesToday, getDoseStatus } from '../lib/medication'
 import { accessMessage, formatDateOnly, toInput } from '../lib/patient'
 import { buttonStyles, cn } from '../lib/styles'
 import { formatDayTime, recoveryDay } from '../lib/time'
-import { formatPhone, whatsappLink } from '../lib/whatsapp'
+import { maskCode } from '../lib/mask'
+import { formatPhone, toE164, whatsappLink } from '../lib/whatsapp'
 import { useAuth } from '../store/AuthStore'
 import { useSurgeonStore } from '../store/SurgeonStore'
 import type { PatientRecord } from '../types'
@@ -134,7 +135,7 @@ export default function PatientDetailPage() {
           <MessageCircle className="size-4" />
           WhatsApp
         </a>
-        <a href={`tel:+55${patient.phone}`} className={buttonStyles.secondary}>
+        <a href={`tel:${toE164(patient.phone)}`} className={buttonStyles.secondary}>
           <Phone className="size-4" />
           Ligar
         </a>
@@ -297,7 +298,11 @@ function AccessCodeModal({ patient, code, onClose }: { patient: PatientRecord; c
           O paciente entra com o telefone <strong>{formatPhone(patient.phone)}</strong> e o código:
         </p>
         <p className="rounded-2xl bg-teal-50 py-4 font-mono text-4xl font-black tracking-[0.3em] text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
-          {code}
+          {maskCode(code)}
+        </p>
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <strong>Antes de enviar:</strong> o paciente só consegue entrar depois que você publicar os dados (menu
+          <em>Dados e publicação</em>, e siga os passos).
         </p>
         <p className="text-xs text-slate-400">
           Por segurança o código não fica visível depois. Se ele se perder, gere um novo.

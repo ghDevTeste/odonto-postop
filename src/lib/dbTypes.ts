@@ -27,6 +27,8 @@ export interface DbData {
   demo: boolean
   surgeons: StoredSurgeon[]
   patients: StoredPatient[]
+  /** Ids de pacientes excluídos: impedem que um db.json antigo ressuscite o cadastro ao mesclar. */
+  deleted: string[]
 }
 
 export const emptyDb = (): DbData => ({
@@ -35,4 +37,5 @@ export const emptyDb = (): DbData => ({
   demo: false,
   surgeons: [],
   patients: [],
+  deleted: [],
 })

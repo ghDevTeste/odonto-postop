@@ -1,4 +1,5 @@
 import {
+  Database,
   Download,
   Loader2,
   LogOut,
@@ -64,10 +65,14 @@ interface LayoutProps {
   meds?: Medication[]
   data: { status: 'loading' | 'ready' | 'error'; error: string | null; reload: () => Promise<void> }
   sidebarExtra?: ReactNode
+  /** Botão extra no cabeçalho do celular (ex.: ligar para a clínica). */
+  headerExtra?: ReactNode
+  /** Abre a janela de dados e publicação (cabeçalho do celular). */
+  onOpenData?: () => void
 }
 
 /** Estrutura comum às duas versões do app: barra lateral (desktop), cabeçalho e navegação inferior (celular). */
-export default function Layout({ area, userName, nav, meds = [], data, sidebarExtra }: LayoutProps) {
+export default function Layout({ area, userName, nav, meds = [], data, sidebarExtra, headerExtra, onOpenData }: LayoutProps) {
   const { logout, toast } = useAuth()
   const { theme, toggle } = useTheme()
   const now = useNow()
@@ -113,6 +118,12 @@ export default function Layout({ area, userName, nav, meds = [], data, sidebarEx
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-slate-900/90">
           <Logo subtitle={`${area} · ${userName.split(' ')[0]}`} />
           <div className="flex items-center gap-2">
+            {headerExtra}
+            {onOpenData && (
+              <button onClick={onOpenData} aria-label="Dados e publicação" title="Dados e publicação" className={headerButton}>
+                <Database className="size-4" />
+              </button>
+            )}
             <AppModeButton variant="header" />
             <button onClick={toggle} aria-label={themeLabel} className={headerButton}>
               <ThemeIcon className="size-4" />

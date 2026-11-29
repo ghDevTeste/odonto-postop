@@ -6,6 +6,7 @@ import { MED_COLOR } from '../lib/labels'
 import { fromDateTimeInput, toDateTimeInput } from '../lib/patient'
 import { buttonStyles, cn } from '../lib/styles'
 import type { CareTip, MedColor, Medication, PatientInput } from '../types'
+import PhoneInput from './PhoneInput'
 import { Card } from './ui'
 
 /** Estilo base dos campos; largura e espaçamento ficam a cargo de cada uso. */
@@ -71,15 +72,7 @@ export default function PatientEditor({ initial, isNew, submitLabel, onSubmit, o
             <input className={input} value={draft.name} onChange={(e) => set('name', e.target.value)} required autoFocus={isNew} />
           </Field>
           <Field label="WhatsApp / telefone">
-            <input
-              className={input}
-              type="tel"
-              inputMode="tel"
-              placeholder="(11) 98765-4321"
-              value={draft.phone}
-              onChange={(e) => set('phone', e.target.value)}
-              required
-            />
+            <PhoneInput className={input} value={draft.phone} onChange={(v) => set('phone', v)} required />
           </Field>
           <Field label="Procedimento">
             <input
@@ -116,7 +109,7 @@ export default function PatientEditor({ initial, isNew, submitLabel, onSubmit, o
             <input className={input} value={draft.dentistName} onChange={(e) => set('dentistName', e.target.value)} />
           </Field>
           <Field label="Telefone">
-            <input className={input} type="tel" value={draft.dentistPhone} onChange={(e) => set('dentistPhone', e.target.value)} />
+            <PhoneInput className={input} value={draft.dentistPhone} onChange={(v) => set('dentistPhone', v)} required />
           </Field>
         </div>
       </Section>
@@ -233,7 +226,7 @@ export default function PatientEditor({ initial, isNew, submitLabel, onSubmit, o
         </button>
       </Section>
 
-      <Section icon={NotebookPen} title="Anotações internas" hint="Visíveis apenas para a equipe.">
+      <Section icon={NotebookPen} title="Anotações internas" hint="O paciente não vê estas anotações no app, mas elas ficam guardadas junto com os dados publicados do site, que outras pessoas poderiam ler. Evite informações sensíveis.">
         <textarea className={input} rows={3} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
       </Section>
 

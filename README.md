@@ -11,7 +11,7 @@ Web app de acompanhamento pós-cirúrgico odontológico (React + TypeScript + Vi
 | **Vê** | apenas o próprio acompanhamento: dia de recuperação, cuidados do dia, check-in com triagem, remédios com lembretes, fotos e contato do cirurgião | apenas os próprios pacientes: painel por gravidade, check-ins, cadastro e rotina pós-cirúrgica (medicações, cuidados por fase, duração e retorno) |
 | **Rotas** | `#/`, `#/checkin`, `#/fotos`, `#/remedios` | `#/dentista/...` |
 
-Cada conta é redirecionada para a sua área; a outra fica inacessível. Anotações internas do cirurgião nunca são enviadas ao paciente.
+Cada conta é redirecionada para a sua área; a outra fica inacessível. As anotações internas do cirurgião não aparecem no app do paciente (mas ficam no `db.json`, que é público: veja Segurança).
 
 **Contas de demonstração** (estão no `public/db.json` gerado por `npm run gen:db`; em `npm run dev` a tela de login mostra atalhos):
 
@@ -26,19 +26,20 @@ O app é 100% estático e roda no **GitHub Pages**. O banco de dados é **um ún
 - Tudo que muda no uso (contas novas, check-ins, doses, pacientes cadastrados) é gravado no **`localStorage` do aparelho**.
 - Quando o site publica um `db.json` novo (campo `revision` diferente), o app o **mescla** ao que já existe no aparelho: cadastros novos entram, o cadastro mais recente vence e os check-ins/doses locais são mantidos.
 
-> **Importante:** como não há servidor, os dados **não são compartilhados em tempo real** entre aparelhos. O check-in feito no celular do paciente fica nesse celular (o paciente pode enviá-lo ao cirurgião pelo WhatsApp, botão na tela de resultado).
+> **Importante:** como não há servidor, os dados **não são compartilhados em tempo real** entre aparelhos. O check-in feito no celular do paciente fica nesse celular (o paciente o envia à clínica pelo WhatsApp, botão na tela de resultado; em caso VERMELHO há também o botão de ligar).
 
 ### Fluxo para cadastrar um paciente
 
 1. O cirurgião entra no app, cadastra o paciente e copia a mensagem de WhatsApp com o código de acesso.
-2. No menu lateral, **Exportar db.json**, e substitua `public/db.json` no repositório (commit + push). O GitHub Actions publica o site.
+2. Em **Dados e publicação** (barra lateral no computador; ícone de banco de dados no cabeçalho do celular), toque em **Salvar arquivo de dados** (ou **Enviar o arquivo**, que compartilha pelo WhatsApp/e-mail) e entregue o arquivo a quem cuida do repositório, que deve substituir `public/db.json` no repositório (commit + push). O GitHub Actions publica o site.
 3. O paciente abre o link, entra com telefone + código e o cadastro dele é carregado do `db.json` publicado.
 
-Outros botões do menu do cirurgião: **Importar db.json** (substitui os dados deste aparelho) e **Restaurar do site** (descarta as alterações locais e volta ao `db.json` publicado).
+Na mesma janela, **Recuperar uma cópia de segurança** (substitui os dados deste aparelho pelo arquivo) e **Desfazer alterações deste aparelho** (volta ao `db.json` publicado). Pacientes excluídos ficam registrados no campo `deleted` do arquivo para não reaparecerem. Se o login do paciente falhar, o app confere o `db.json` publicado de novo antes de recusar.
 
 ### Segurança e privacidade (leia antes de usar com pacientes reais)
 
 - O `db.json` é um arquivo **público** (se o repositório/site for público). Nele ficam nomes, telefones, procedimentos e check-ins. Para dados reais de pacientes use um repositório **privado** com Pages privado (plano pago) ou outro host com acesso restrito, e avalie a LGPD.
+- As **anotações internas** (`notes`) não são exibidas ao paciente, mas estão gravadas no `db.json` público e no armazenamento do aparelho dele. Não escreva nada sensível nelas.
 - O login (senha do cirurgião / código de 6 dígitos do paciente) é conferido **no navegador** contra hashes PBKDF2 do `db.json`. Ele separa as telas, mas **não é uma barreira de segurança**: quem baixar o arquivo pode tentar adivinhar os códigos offline (6 dígitos são fáceis de quebrar).
 - Por isso o `public/db.json` do repositório contém apenas dados de **demonstração**. Para começar vazio: `npm run gen:db:vazio` (o primeiro cirurgião cria a conta em `#/cadastro`).
 

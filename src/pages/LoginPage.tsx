@@ -3,7 +3,9 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AuthCard, { AuthError, AuthField, authInput } from '../components/AuthCard'
 import { DEMO_PATIENTS, DEMO_SURGEON } from '../data/demoAccounts'
+import PhoneInput from '../components/PhoneInput'
 import { ApiError } from '../lib/api'
+import { maskCode } from '../lib/mask'
 import { buttonStyles, cn } from '../lib/styles'
 import { usePersistentState } from '../lib/usePersistentState'
 import { useAuth } from '../store/AuthStore'
@@ -79,27 +81,19 @@ export default function LoginPage() {
         {role === 'paciente' ? (
           <>
             <AuthField label="Seu telefone (WhatsApp)">
-              <input
-                className={authInput}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="(11) 98765-4321"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                required
-              />
+              <PhoneInput className={authInput} value={phone} onChange={setPhone} required />
             </AuthField>
             <AuthField label="Código de acesso" hint="O código de 6 dígitos foi enviado pela clínica.">
               <input
                 className={cn(authInput, 'text-center font-mono text-lg tracking-[0.5em]')}
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="\d{6}"
-                maxLength={6}
-                placeholder="••••••"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                pattern="\d{3} \d{3}"
+                title="Código de 6 dígitos"
+                maxLength={7}
+                placeholder="000 000"
+                value={maskCode(code)}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 required
               />
             </AuthField>

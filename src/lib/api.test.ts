@@ -141,3 +141,86 @@ describe('db.json publicado', () => {
     await expect(api.data.importJson('{"x":1}')).rejects.toMatchObject({ status: 400 })
   })
 })
+
+describe('correções da revisão', () => {
+  const newPatient = (over: Record<string, unknown> = {}) => ({
+    name: 'Paciente Teste',
+    phone: '11911112222',
+    procedure: 'Extração',
+    surgeryDate: new Date().toISOString(),
+    dentistName: 'Dr. Teste',
+    dentistPhone: '11999887766',
+    notes: '',
+    status: 'ativo' as const,
+    routine: { expectedRecoveryDays: 7, returnVisit: null, meds: [], careTips: [] },
+    ...over,
+  })
+
+  it('paciente excluído não volta quando um db.json publicado é mesclado', async () => {
+    const api = await freshApp()
+    await api.auth.loginSurgeon(DEMO_SURGEON.email, DEMO_SURGEON.password)
+    const [first] = await api.surgeon.listPatients()
+    await api.surgeon.deletePatient(first.id)
+
+    published = structuredClone(published) // ainda contém o paciente excluído
+    published.revision = new Date(Date.now() + 1000).toISOString()
+    vi.resetModules()
+    const again = (await import('./api')).api
+    await again.auth.loginSurgeon(DEMO_SURGEON.email, DEMO_SURGEON.password)
+    await new Promise((r) => setTimeout(r, 20)) // a conferência do db.json roda em segundo plano
+    expect((await again.surgeon.listPatients()).map((p) => p.id)).not.toContain(first.id)
+  })
+
+  it('novo código de acesso não é desfeito por um db.json com o cadastro antigo', async () => {
+    const api = await freshApp()
+    await api.auth.loginSurgeon(DEMO_SURGEON.email, DEMO_SURGEON.password)
+    const [first] = await api.surgeon.listPatients()
+    const { accessCode } = await api.surgeon.newAccessCode(first.id)
+    published.revision = new Date(Date.now() + 1000).toISOString()
+    published.demo = false
+    vi.resetModules()
+    const again = (await import('./api')).api
+    await again.auth.logout()
+    await again.auth.loginSurgeon(DEMO_SURGEON.email, DEMO_SURGEON.password)
+    await new Promise((r) => setTimeout(r, 20))
+    await again.auth.logout()
+    expect((await again.auth.loginPatient(first.phone, accessCode)).session.role).toBe('paciente')
+  })
+
+  it('o login busca o db.json de novo antes de recusar um cadastro recém-publicado', async () => {
+    const api = await freshApp()
+    await api.auth.loginSurgeon(DEMO_SURGEON.email, DEMO_SURGEON.password) // aparelho já tem dados locais
+
+    published = structuredClone(published)
+    published.revision = new Date(Date.now() + 1000).toISOString()
+    const ana = published.patients.find((p) => p.phone === DEMO_PATIENTS.ana.phone)!
+    published.patients.push({ ...ana, id: 'recem-publicado', phone: '11900001111', createdAt: ana.createdAt })
+    await api.auth.logout()
+    const session = await api.auth.loginPatient('11900001111', DEMO_PATIENTS.ana.code)
+    expect(session.session.role).toBe('paciente')
+  })
+
+  it('telefone com +55 é guardado como DDD + número', async () => {
+    const api = await freshApp()
+    await api.auth.register({ name: 'Dra. Fone', email: 'fone@clinica.com', phone: '+55 (11) 98888-7777', password: 'senhasegura1' })
+    const { patient } = await api.surgeon.createPatient(newPatient({ phone: '+55 (11) 91111-2222', dentistPhone: '5511988887777' }))
+    expect(patient.phone).toBe('11911112222')
+    expect(patient.dentistPhone).toBe('11988887777')
+  })
+
+  it('exige nome e telefone do cirurgião responsável', async () => {
+    const api = await freshApp()
+    await api.auth.register({ name: 'Dra. Fone', email: 'fone@clinica.com', phone: '11988887777', password: 'senhasegura1' })
+    await expect(api.surgeon.createPatient(newPatient({ dentistPhone: '', dentistName: '' }))).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('recusa importar cadastros incompletos e encerra a sessão ao importar ou restaurar', async () => {
+    const api = await freshApp()
+    await api.auth.loginSurgeon(DEMO_SURGEON.email, DEMO_SURGEON.password)
+    const broken = { ...published, patients: [{ id: 'x', name: 'X', phone: '1', surgeonId: 's', accessCodeHash: 'h' }] }
+    await expect(api.data.importJson(JSON.stringify(broken))).rejects.toMatchObject({ status: 400 })
+
+    await api.data.reset()
+    await expect(api.auth.me()).rejects.toMatchObject({ status: 401 })
+  })
+})

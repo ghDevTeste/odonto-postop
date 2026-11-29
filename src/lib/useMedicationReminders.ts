@@ -24,7 +24,7 @@ export function useMedicationReminders(meds: Medication[], now: number) {
       notified.current.add(key)
       new Notification(`Hora do remédio: ${med.name}`, {
         body: med.dose,
-        icon: '/favicon.svg',
+        icon: `${import.meta.env.BASE_URL}favicon.svg`,
         tag: key,
       })
     }

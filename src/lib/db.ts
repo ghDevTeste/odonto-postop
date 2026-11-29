@@ -17,12 +17,14 @@ function readStored(): DbData | null {
   try {
     text = localStorage.getItem(DB_KEY)
   } catch {
-    throw new ApiError(0, 'Este navegador bloqueou o armazenamento local, necessário para o app funcionar.')
+    throw new ApiError(0, 'Seu navegador está bloqueando o salvamento de dados (por exemplo, em aba anônima). Abra o app em uma aba normal.')
   }
   if (!text) return null
   try {
     const data = JSON.parse(text) as DbData
-    return data.version === DB_VERSION ? data : null
+    if (data.version !== DB_VERSION) return null
+    data.deleted ??= []
+    return data
   } catch {
     return null
   }
@@ -33,7 +35,7 @@ function writeStored(data: DbData, baseRevision?: string) {
     localStorage.setItem(DB_KEY, JSON.stringify(data))
     if (baseRevision) localStorage.setItem(BASE_REVISION_KEY, baseRevision)
   } catch {
-    throw new ApiError(0, 'Não foi possível salvar no navegador (armazenamento cheio ou bloqueado).')
+    throw new ApiError(0, 'Não foi possível salvar: a memória do aparelho está cheia ou o navegador bloqueou o salvamento.')
   }
 }
 
@@ -49,12 +51,12 @@ const storedBaseRevision = () => {
 async function fetchBaseline(): Promise<DbData | null> {
   let res: Response
   try {
-    res = await fetch(`${import.meta.env.BASE_URL}db.json`, { cache: 'no-cache' })
+    res = await fetch(`${import.meta.env.BASE_URL}db.json`, { cache: 'no-cache', signal: AbortSignal.timeout(8000) })
   } catch {
     throw new ApiError(0, 'Sem conexão para carregar os dados. Verifique a internet e tente de novo.')
   }
   if (res.status === 404) return null
-  if (!res.ok) throw new ApiError(res.status, `Não foi possível carregar o db.json (erro ${res.status}).`)
+  if (!res.ok) throw new ApiError(res.status, `Não foi possível carregar os dados do site (erro ${res.status}). Tente de novo em alguns minutos.`)
   const data = parseDb(await res.json().catch(() => null))
   return data.demo ? rebaseDates(data) : data
 }
@@ -63,14 +65,31 @@ async function fetchBaseline(): Promise<DbData | null> {
 export function parseDb(value: unknown): DbData {
   const v = value as Partial<DbData> | null
   if (!v || typeof v !== 'object' || v.version !== DB_VERSION || !Array.isArray(v.surgeons) || !Array.isArray(v.patients)) {
-    throw new ApiError(400, 'Arquivo inválido: não é um db.json do OdontoPost-Op.')
+    throw new ApiError(400, 'Este arquivo não é uma cópia de dados do OdontoPost-Op.')
   }
+  const isText = (x: unknown) => typeof x === 'string'
+  const surgeonsOk = v.surgeons.every((s) => s && isText(s.id) && isText(s.name) && isText(s.email) && isText(s.passwordHash))
+  const patientsOk = v.patients.every(
+    (p) =>
+      p &&
+      isText(p.id) &&
+      isText(p.name) &&
+      isText(p.phone) &&
+      isText(p.surgeonId) &&
+      isText(p.accessCodeHash) &&
+      Array.isArray(p.checkIns) &&
+      Array.isArray(p.routine?.meds) &&
+      p.routine.meds.every((m) => Array.isArray(m.takenAt)) &&
+      Array.isArray(p.routine.careTips),
+  )
+  if (!surgeonsOk || !patientsOk) throw new ApiError(400, 'Este arquivo parece danificado ou incompleto.')
   return {
     version: DB_VERSION,
     revision: typeof v.revision === 'string' ? v.revision : new Date().toISOString(),
     demo: v.demo === true,
     surgeons: v.surgeons,
     patients: v.patients,
+    deleted: Array.isArray(v.deleted) ? v.deleted.filter(isText) : [],
   }
 }
 
@@ -99,6 +118,7 @@ const byNewest = (a: string, b: string) => b.localeCompare(a)
 /** Une o db.json publicado ao banco do aparelho: o cadastro mais recente vence; check-ins e doses de ambos são mantidos. */
 function mergeBaseline(local: DbData, base: DbData): DbData {
   const merged: DbData = structuredClone(local)
+  merged.deleted = [...new Set([...local.deleted, ...base.deleted])]
   for (const s of base.surgeons) {
     if (!merged.surgeons.some((x) => x.id === s.id)) merged.surgeons.push(structuredClone(s))
   }
@@ -118,23 +138,36 @@ function mergeBaseline(local: DbData, base: DbData): DbData {
     }
     merged.patients[index] = winner
   }
+  // Pacientes excluídos (aqui ou no db.json publicado) não voltam.
+  merged.patients = merged.patients.filter((p) => !merged.deleted.includes(p.id))
   return merged
+}
+
+/**
+ * Baixa o db.json publicado e o mescla ao banco do aparelho (se for uma versão nova).
+ * O banco local é relido depois do download, na mesma etapa síncrona que grava, para não
+ * sobrescrever alterações feitas por outra aba enquanto o arquivo baixava.
+ */
+export async function syncBaseline(): Promise<void> {
+  const base = await fetchBaseline()
+  const local = readStored()
+  if (!local) writeStored(base ?? emptyDb(), base?.revision)
+  else if (base && base.revision !== storedBaseRevision()) writeStored(mergeBaseline(local, base), base.revision)
 }
 
 let ready: Promise<void> | null = null
 
-/** Garante que o banco do aparelho existe e está atualizado com o db.json publicado (uma vez por carregamento). */
+/**
+ * Garante que o banco do aparelho existe. Com dados já salvos o app abre na hora e o db.json
+ * publicado é conferido em segundo plano; no primeiro uso é preciso baixá-lo antes.
+ */
 function ensure(): Promise<void> {
   ready ??= (async () => {
-    const local = readStored()
-    try {
-      const base = await fetchBaseline()
-      if (!local) writeStored(base ?? emptyDb(), base?.revision)
-      else if (base && base.revision !== storedBaseRevision()) writeStored(mergeBaseline(local, base), base.revision)
-    } catch (err) {
-      // Sem rede, o app continua com os dados já salvos no aparelho.
-      if (!local) throw err
+    if (readStored()) {
+      void syncBaseline().catch(() => {}) // sem rede, segue com os dados do aparelho
+      return
     }
+    await syncBaseline()
   })().catch((err) => {
     ready = null
     throw err
@@ -168,7 +201,7 @@ export function importDb(text: string) {
   try {
     value = JSON.parse(text)
   } catch {
-    throw new ApiError(400, 'Arquivo inválido: não é um JSON.')
+    throw new ApiError(400, 'Não foi possível ler este arquivo. Escolha o arquivo de dados salvo pelo app.')
   }
   const data = parseDb(value)
   writeStored(data, data.revision)

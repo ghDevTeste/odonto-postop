@@ -1,5 +1,5 @@
 // Medicações pré-definidas (atalhos do editor de rotina) e as rotinas dos pacientes de demonstração.
-// Este módulo é compartilhado com o servidor (server/seed.ts), por isso só tem imports de tipo.
+// Este módulo é compartilhado com o servidor (src/lib/seed.ts), por isso só tem imports de tipo.
 import type { CareTip, Medication, Routine } from '../types.ts'
 
 export type MedPreset = Omit<Medication, 'id' | 'startDate' | 'takenAt'>

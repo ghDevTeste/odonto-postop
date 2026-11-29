@@ -1,4 +1,16 @@
-import { CalendarCheck, Camera, ChevronRight, ClipboardCheck, Lightbulb, MessageCircle, Phone, ShieldAlert } from 'lucide-react'
+import {
+  CalendarCheck,
+  Camera,
+  ChevronRight,
+  ClipboardCheck,
+  HeartPulse,
+  Lightbulb,
+  MessageCircle,
+  Phone,
+  Pill,
+  ShieldAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import { Link } from 'react-router'
 import { useLayoutContext } from '../components/Layout'
 import { careTipsForDay } from '../data/protocols'
@@ -7,8 +19,53 @@ import { Card, TriageBadge } from '../components/ui'
 import { buttonStyles, cn } from '../lib/styles'
 import { getDoseStatus, statusPriority } from '../lib/medication'
 import { formatDayTime, isSameDay, recoveryDay } from '../lib/time'
-import { formatPhone, whatsappLink } from '../lib/whatsapp'
+import { formatPhone, toE164, whatsappLink } from '../lib/whatsapp'
 import { usePatient } from '../store/PatientStore'
+
+const TILE_TONE = {
+  teal: 'border-teal-200 bg-teal-50 text-teal-900 hover:border-teal-500 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-100',
+  violet: 'border-violet-200 bg-violet-50 text-violet-900 hover:border-violet-500 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-100',
+  amber: 'border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-500 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100',
+  cyan: 'border-cyan-200 bg-cyan-50 text-cyan-900 hover:border-cyan-500 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-100',
+  emerald: 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:border-emerald-500 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100',
+  rose: 'border-rose-300 bg-rose-50 text-rose-900 hover:border-rose-500 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
+} as const
+
+interface TileProps {
+  title: string
+  hint: string
+  icon: LucideIcon
+  tone: keyof typeof TILE_TONE
+  /** Chama atenção (ex.: check-in pendente). */
+  alert?: boolean
+}
+
+/** Atalho grande, fácil de tocar: abre uma tela do app (to) ou um link externo (href). */
+function Tile({ to, href, title, hint, icon: Icon, tone, alert }: TileProps & { to?: string; href?: string }) {
+  const className = cn(
+    'relative flex min-h-28 flex-col justify-between gap-2 rounded-2xl border-2 p-4 transition active:scale-[0.98]',
+    TILE_TONE[tone],
+  )
+  const content = (
+    <>
+      {alert && <span className="absolute top-3 right-3 size-3 animate-pulse rounded-full bg-rose-500" aria-label="Precisa de atenção" />}
+      <Icon className="size-7" aria-hidden />
+      <span>
+        <span className="block text-base leading-tight font-extrabold">{title}</span>
+        <span className="block text-xs opacity-80">{hint}</span>
+      </span>
+    </>
+  )
+  return to ? (
+    <Link to={to} className={className}>
+      {content}
+    </Link>
+  ) : (
+    <a href={href} target={href?.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className={className}>
+      {content}
+    </a>
+  )
+}
 
 export default function HomePage() {
   const patient = usePatient()
@@ -26,6 +83,7 @@ export default function HomePage() {
 
   const tips = careTipsForDay(careTips, day)
   const firstName = patient.name.split(' ')[0]
+  const medsDue = meds.some((m) => ['atrasada', 'agora'].includes(getDoseStatus(m, now).kind))
   const whatsMsg = `Olá, ${patient.dentistName}. Sou ${patient.name} e tenho uma dúvida sobre meu pós-operatório.`
 
   return (
@@ -33,6 +91,16 @@ export default function HomePage() {
       <p className="text-sm text-slate-500 md:col-span-2 dark:text-slate-400">
         Olá, <strong className="text-slate-800 dark:text-slate-100">{firstName}</strong> 👋 Como você está hoje?
       </p>
+
+      {/* Tudo em um só lugar */}
+      <nav aria-label="Atalhos" className="grid grid-cols-2 gap-3 md:col-span-2 md:grid-cols-3">
+        <Tile to="/checkin" icon={ClipboardCheck} tone="teal" title="Como estou hoje" hint="Check-in de sintomas" alert={!todayCheckIn} />
+        <Tile to="/remedios" icon={Pill} tone="violet" title="Meus remédios" hint="Horários e lembretes" alert={medsDue} />
+        <Tile to="/cuidados" icon={HeartPulse} tone="amber" title="Cuidados" hint="O que fazer em cada fase" />
+        <Tile to="/fotos" icon={Camera} tone="cyan" title="Fotos" hint="Registre a cicatrização" />
+        <Tile href={whatsappLink(patient.dentistPhone, whatsMsg)} icon={MessageCircle} tone="emerald" title="Falar com o dentista" hint="Abre o WhatsApp" />
+        <Tile href={`tel:${toE164(patient.dentistPhone)}`} icon={Phone} tone="rose" title="Ligar para a clínica" hint={formatPhone(patient.dentistPhone)} />
+      </nav>
 
       {/* Dia de recuperação */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-600 via-teal-700 to-cyan-700 p-6 text-white shadow-lg shadow-teal-600/20 md:col-span-2">
@@ -146,32 +214,6 @@ export default function HomePage() {
       </Card>
       )}
 
-      {/* Atalhos */}
-      <div className="grid grid-cols-2 gap-3">
-        <Link
-          to="/fotos"
-          className="space-y-1.5 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm transition hover:border-teal-500 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
-            <Camera className="size-4" />
-          </div>
-          <h4 className="text-sm font-extrabold">Foto da cicatrização</h4>
-          <p className="text-xs text-slate-400">Registre o local operado</p>
-        </Link>
-        <a
-          href={whatsappLink(patient.dentistPhone, whatsMsg)}
-          target="_blank"
-          rel="noreferrer"
-          className="space-y-1.5 rounded-2xl border border-emerald-200 bg-emerald-500/10 p-4 transition hover:border-emerald-500 dark:border-emerald-900 dark:bg-emerald-950/30"
-        >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-sm">
-            <MessageCircle className="size-4" />
-          </div>
-          <h4 className="text-sm font-extrabold text-emerald-900 dark:text-emerald-200">Falar com o dentista</h4>
-          <p className="text-xs text-emerald-700 dark:text-emerald-400">WhatsApp direto</p>
-        </a>
-      </div>
-
       {/* Emergência */}
       <section className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 md:col-span-2 dark:border-rose-900/50 dark:bg-rose-950/30">
         <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400">
@@ -182,7 +224,7 @@ export default function HomePage() {
           Em caso de sangramento que não para com compressão, falta de ar, inchaço que dificulta engolir ou dor
           extrema mesmo com a medicação, ligue imediatamente.
         </p>
-        <a href={`tel:+55${patient.dentistPhone}`} className={cn(buttonStyles.danger, 'w-full md:w-auto')}>
+        <a href={`tel:${toE164(patient.dentistPhone)}`} className={cn(buttonStyles.danger, 'w-full md:w-auto')}>
           <Phone className="size-4" />
           Ligar para {patient.dentistName} · {formatPhone(patient.dentistPhone)}
         </a>

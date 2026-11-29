@@ -1,24 +1,24 @@
 {
   "version": 3,
-  "revision": "2026-11-29T23:13:55.959Z",
+  "revision": "2026-11-29T23:38:12.384Z",
   "demo": true,
   "surgeons": [
     {
-      "id": "e6956c66-5450-4237-bd27-8836ff75da61",
+      "id": "837b5458-8d7c-4314-a48b-7ee485e58c0d",
       "name": "Dr. Roberto Mendes",
       "email": "roberto@clinica.demo",
       "phone": "11999887766",
-      "passwordHash": "pbkdf2$100000$bVFzlbSIQXl/fMjkA9qwnw==$Zgu/tgfhQUmDOEt+nsXIBPeXFfG3ZSpxQ8DLof9Tsas=",
-      "createdAt": "2026-10-30T23:13:55.959Z"
+      "passwordHash": "pbkdf2$100000$9Iv/HFfy0QMRcMgsHuh37Q==$RNb0vD4ML7luEA+jf8r/bldGqXDs/NJuSbO96dEgdxA=",
+      "createdAt": "2026-10-30T23:38:12.384Z"
     }
   ],
   "patients": [
     {
-      "id": "bfbf9862-39ae-4790-a284-32fbb90682fc",
+      "id": "5f9c7557-f690-4573-b250-831d47844659",
       "name": "Ana Clara Silva",
       "phone": "11987654321",
       "procedure": "Extração de sisos (dentes 38 e 48)",
-      "surgeryDate": "2026-11-28T17:13:55.959Z",
+      "surgeryDate": "2026-11-28T17:38:12.384Z",
       "dentistName": "Dr. Roberto Mendes",
       "dentistPhone": "11999887766",
       "notes": "Paciente ansiosa; reforçar orientações por WhatsApp.",
@@ -35,11 +35,11 @@
             "intervalHours": 8,
             "asNeeded": false,
             "totalDays": 7,
-            "id": "141e2054-f15b-4c9d-a5de-cd80ae352fa8",
-            "startDate": "2026-11-28T17:13:55.959Z",
+            "id": "13e61375-a4ff-46cf-9c46-57467c65f407",
+            "startDate": "2026-11-28T17:38:12.384Z",
             "takenAt": [
-              "2026-11-29T15:33:55.959Z",
-              "2026-11-29T07:33:55.959Z"
+              "2026-11-29T15:58:12.384Z",
+              "2026-11-29T07:58:12.384Z"
             ]
           },
           {
@@ -50,10 +50,10 @@
             "intervalHours": 6,
             "asNeeded": true,
             "totalDays": 5,
-            "id": "6351bc63-37d6-4804-8e5f-4733afce6bb5",
-            "startDate": "2026-11-28T17:13:55.959Z",
+            "id": "47e78294-dcd3-48a4-b81c-6f65974d3bc8",
+            "startDate": "2026-11-28T17:38:12.384Z",
             "takenAt": [
-              "2026-11-29T19:13:55.959Z"
+              "2026-11-29T19:38:12.384Z"
             ]
           },
           {
@@ -64,10 +64,10 @@
             "intervalHours": 24,
             "asNeeded": false,
             "totalDays": 3,
-            "id": "23b35c2c-615f-4bfd-b9ca-dbed0d7a5a9f",
-            "startDate": "2026-11-28T17:13:55.959Z",
+            "id": "dc60f2bf-be01-4f93-977e-fa4d131aefdd",
+            "startDate": "2026-11-28T17:38:12.384Z",
             "takenAt": [
-              "2026-11-29T20:13:55.959Z"
+              "2026-11-29T20:38:12.384Z"
             ]
           }
         ],
@@ -76,68 +76,68 @@
             "fromDay": 1,
             "toDay": 2,
             "text": "Compressa de gelo no rosto, do lado operado: 15 min sim, 15 min não.",
-            "id": "cbc79165-3896-4f52-b457-17a76f366f47"
+            "id": "5af84702-99e4-427e-b6a5-cec3fbf295eb"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Alimentação fria ou gelada e pastosa (sorvete, iogurte, vitaminas).",
-            "id": "b0689fa0-ffbe-4d17-ba89-12ecd68b4cc5"
+            "id": "2755997e-c4f0-4a5d-abc6-77393ad8b6ed"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Não faça bochechos, não cuspa e não use canudo.",
-            "id": "f496386c-3b34-4fad-b0b7-929cd7c11f25"
+            "id": "f6b045cd-ff2a-4de4-b1b2-d8fa012fa3e2"
           },
           {
             "fromDay": 1,
             "toDay": 3,
             "text": "Durma com a cabeceira mais elevada.",
-            "id": "a1281ef6-6cb0-491f-9176-e59c7a713d2f"
+            "id": "104abde8-6f54-4b6e-8750-14f76f95d610"
           },
           {
             "fromDay": 3,
             "toDay": 7,
             "text": "A partir de agora, compressas mornas ajudam a reduzir o inchaço.",
-            "id": "cfebf72f-705b-40e2-b322-5fd5537771e9"
+            "id": "19529b31-94dd-437b-8023-1aa964e30082"
           },
           {
             "fromDay": 3,
             "toDay": 7,
             "text": "Alimentos mornos e macios; evite grãos e farelos que ficam no local.",
-            "id": "570e239c-3b48-4a00-a2b2-0d0a8a10d884"
+            "id": "d3201ecc-8403-47b1-be73-d093871ff0a3"
           },
           {
             "fromDay": 2,
             "toDay": 7,
             "text": "Escove os dentes com escova macia, com cuidado na região operada.",
-            "id": "65104157-aacb-4f8f-b504-41f60a80d573"
+            "id": "928ce50f-af63-4ca1-bf3e-2a4381ad32f1"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Não fume e não consuma bebidas alcoólicas.",
-            "id": "90e11c88-f390-46c0-9eb4-5104f5704416"
+            "id": "12bab4db-d5c8-474b-94a1-806443d741e1"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Evite esforço físico e academia.",
-            "id": "1598a94e-0b6f-4339-92a8-7e068d0dbd57"
+            "id": "c5dfd0d6-dc4e-40b5-b22c-3153cb7cb12d"
           },
           {
             "fromDay": 7,
             "toDay": 10,
             "text": "Confirme com a clínica a data de retorno para remoção dos pontos.",
-            "id": "8f3c1308-d4d4-4902-b4e4-3ec1ca2f07d5"
+            "id": "33b42c9b-4456-489d-bf47-56f9017e94a0"
           }
         ]
       },
       "checkIns": [
         {
-          "id": "0f0733fb-b1b4-4c38-9844-425928689ba9",
-          "createdAt": "2026-11-28T21:13:55.959Z",
+          "id": "0fa32735-9ce1-4b63-964f-9d609ef9662c",
+          "createdAt": "2026-11-28T21:38:12.384Z",
           "form": {
             "painLevel": 4,
             "painTypes": [
@@ -166,17 +166,17 @@
           }
         }
       ],
-      "createdAt": "2026-11-28T17:13:55.959Z",
-      "updatedAt": "2026-11-28T17:13:55.959Z",
-      "surgeonId": "e6956c66-5450-4237-bd27-8836ff75da61",
-      "accessCodeHash": "pbkdf2$100000$EiHsWm3S1ayx3EVrCKD3uw==$nMKcRdqD4vu63T3KEzsnkQUxUgWG1pQqPQb/dGyP+Pk="
+      "createdAt": "2026-11-28T17:38:12.384Z",
+      "updatedAt": "2026-11-28T17:38:12.384Z",
+      "surgeonId": "837b5458-8d7c-4314-a48b-7ee485e58c0d",
+      "accessCodeHash": "pbkdf2$100000$MUEqs8JGDv0EPcxX78zTog==$XJBEVjnouQtdWNCT1tdk5rRoN/HXwyDfHevsCRVxrRI="
     },
     {
-      "id": "4254cd76-7abb-42e5-9bfb-0ba4db2715e6",
+      "id": "f64b4578-0c0c-4dc7-823c-429187026fe2",
       "name": "Lucas Ferreira",
       "phone": "11977776655",
       "procedure": "Implante dentário (região 36)",
-      "surgeryDate": "2026-11-28T21:13:55.959Z",
+      "surgeryDate": "2026-11-28T21:38:12.384Z",
       "dentistName": "Dr. Roberto Mendes",
       "dentistPhone": "11999887766",
       "notes": "",
@@ -193,8 +193,8 @@
             "intervalHours": 8,
             "asNeeded": false,
             "totalDays": 7,
-            "id": "e62edbb2-0ef7-4ec3-a28a-ff67dbe8223c",
-            "startDate": "2026-11-28T21:13:55.959Z",
+            "id": "1a767b75-4594-48db-a8dd-b39f9cd0dd6f",
+            "startDate": "2026-11-28T21:38:12.384Z",
             "takenAt": []
           },
           {
@@ -205,8 +205,8 @@
             "intervalHours": 8,
             "asNeeded": false,
             "totalDays": 3,
-            "id": "46969720-2a30-4032-b61b-e81acca49d2f",
-            "startDate": "2026-11-28T21:13:55.959Z",
+            "id": "50742bcb-fffd-4d24-b9a3-bc0c1fd4f84d",
+            "startDate": "2026-11-28T21:38:12.384Z",
             "takenAt": []
           },
           {
@@ -217,8 +217,8 @@
             "intervalHours": 6,
             "asNeeded": true,
             "totalDays": 5,
-            "id": "33d0f58e-056b-492e-84e7-dd2e6a35afb9",
-            "startDate": "2026-11-28T21:13:55.959Z",
+            "id": "e3c86b62-e2d2-4e7b-8b19-dbf097fd9453",
+            "startDate": "2026-11-28T21:38:12.384Z",
             "takenAt": []
           },
           {
@@ -229,8 +229,8 @@
             "intervalHours": 12,
             "asNeeded": false,
             "totalDays": 7,
-            "id": "e709d897-3510-4fa0-a640-417aeedb5fe9",
-            "startDate": "2026-11-28T21:13:55.959Z",
+            "id": "41cad8e4-3561-40ad-9954-d6bfa5721eff",
+            "startDate": "2026-11-28T21:38:12.384Z",
             "takenAt": []
           }
         ],
@@ -239,62 +239,62 @@
             "fromDay": 1,
             "toDay": 2,
             "text": "Compressa de gelo no rosto, do lado operado: 15 min sim, 15 min não.",
-            "id": "98c318bb-9a54-4402-8d55-cc05fa3567ee"
+            "id": "b9070a73-a2f9-487c-8fff-b088671065ee"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Alimentação fria ou gelada e pastosa (sorvete, iogurte, vitaminas).",
-            "id": "1c2ffdcc-26d1-417e-b80b-cc32094d6c12"
+            "id": "51cc8cf2-82b8-4985-91cc-57564fcfb270"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Não faça bochechos, não cuspa e não use canudo.",
-            "id": "de63e2ed-2fe1-4e88-858e-64cc20fa83be"
+            "id": "6483b2ba-2a6d-485b-839f-d771f14864a7"
           },
           {
             "fromDay": 1,
             "toDay": 3,
             "text": "Durma com a cabeceira mais elevada.",
-            "id": "3c9ded45-8e91-41f7-90a5-064022cf00b9"
+            "id": "b6549d45-7429-4bf3-80bf-ac4b4bd63008"
           },
           {
             "fromDay": 1,
             "toDay": 14,
             "text": "Não mastigue do lado do implante.",
-            "id": "cafedcd2-8446-4605-9b22-dbebc1b654a3"
+            "id": "6aca251e-1245-477d-b599-47b5e446c009"
           },
           {
             "fromDay": 2,
             "toDay": 14,
             "text": "Higienize a região com escova extramacia, sem pressionar o implante.",
-            "id": "0a805cc0-c1a6-4cf5-9069-29850664e322"
+            "id": "55b29e7b-7a1d-49bb-afaa-c294e1543d87"
           },
           {
             "fromDay": 1,
             "toDay": 14,
             "text": "Use a prótese provisória apenas conforme a orientação do cirurgião.",
-            "id": "230f1959-4944-4849-a698-89d36e57a788"
+            "id": "eeed1f68-fa7a-4584-b6eb-7005397bc2cd"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Não fume e não consuma bebidas alcoólicas.",
-            "id": "a8b59956-613c-46ea-9621-599f3bcc7bfa"
+            "id": "c8fc8d3f-4662-4b92-a61f-5652bce04278"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Evite esforço físico e academia.",
-            "id": "ebd03e10-91d8-4569-8198-37b25ed63b33"
+            "id": "4fdd48b3-8f38-44cb-b1fa-adbc5dadd019"
           }
         ]
       },
       "checkIns": [
         {
-          "id": "8d29160e-07f8-4e36-be6c-365886bc9c4e",
-          "createdAt": "2026-11-29T21:13:55.959Z",
+          "id": "c073ea14-de6a-40be-9f95-52423e05b85d",
+          "createdAt": "2026-11-29T21:38:12.384Z",
           "form": {
             "painLevel": 1,
             "painTypes": [
@@ -317,17 +317,17 @@
           }
         }
       ],
-      "createdAt": "2026-11-28T21:13:55.959Z",
-      "updatedAt": "2026-11-28T21:13:55.959Z",
-      "surgeonId": "e6956c66-5450-4237-bd27-8836ff75da61",
-      "accessCodeHash": "pbkdf2$100000$SPDQSIHx0h5vk4B2pqz9LQ==$Tn3FQBx1aot/06WEsYnWpV1NbokqbmxiKOMxyXKQ2nM="
+      "createdAt": "2026-11-28T21:38:12.384Z",
+      "updatedAt": "2026-11-28T21:38:12.384Z",
+      "surgeonId": "837b5458-8d7c-4314-a48b-7ee485e58c0d",
+      "accessCodeHash": "pbkdf2$100000$F9i41N8/iCXlJS3q4tv0hQ==$IhWNumtPbQPoEqEyn5XEg6rsNa4U1tsQUkgrRrwrafc="
     },
     {
-      "id": "57d46f7c-c81c-402a-a269-1342eba1b82f",
+      "id": "4aa0e2a1-4758-40fa-a287-d3fad661cf68",
       "name": "Carlos Eduardo Souza",
       "phone": "11966665544",
       "procedure": "Cirurgia de sisos inclusos",
-      "surgeryDate": "2026-11-28T11:13:55.959Z",
+      "surgeryDate": "2026-11-28T11:38:12.384Z",
       "dentistName": "Dr. Roberto Mendes",
       "dentistPhone": "11999887766",
       "notes": "",
@@ -344,8 +344,8 @@
             "intervalHours": 8,
             "asNeeded": false,
             "totalDays": 7,
-            "id": "67054685-cdd6-4832-bb0a-094a6a93e78a",
-            "startDate": "2026-11-28T11:13:55.959Z",
+            "id": "eb7839bd-d72f-4402-bed1-613405f3a7a7",
+            "startDate": "2026-11-28T11:38:12.384Z",
             "takenAt": []
           },
           {
@@ -356,8 +356,8 @@
             "intervalHours": 6,
             "asNeeded": true,
             "totalDays": 5,
-            "id": "806e7749-0eb4-4c0f-98f9-495ec7ed1ed2",
-            "startDate": "2026-11-28T11:13:55.959Z",
+            "id": "a0294afa-b6e9-4a8f-9f95-b39aef64531f",
+            "startDate": "2026-11-28T11:38:12.384Z",
             "takenAt": []
           },
           {
@@ -368,8 +368,8 @@
             "intervalHours": 24,
             "asNeeded": false,
             "totalDays": 3,
-            "id": "232c2f39-18f6-4a73-a31d-255501b3d5a9",
-            "startDate": "2026-11-28T11:13:55.959Z",
+            "id": "135f60d7-3f54-4a47-9515-8369f0353163",
+            "startDate": "2026-11-28T11:38:12.384Z",
             "takenAt": []
           }
         ],
@@ -378,68 +378,68 @@
             "fromDay": 1,
             "toDay": 2,
             "text": "Compressa de gelo no rosto, do lado operado: 15 min sim, 15 min não.",
-            "id": "ce5b7903-2133-4d69-a372-a2ea3410f1c8"
+            "id": "84cb7169-c1d2-486b-a800-46afd0e4c472"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Alimentação fria ou gelada e pastosa (sorvete, iogurte, vitaminas).",
-            "id": "e9a8b241-cd07-492d-9736-a7c6518a512b"
+            "id": "71e9b833-82e4-4c53-93aa-f8444a2515e2"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Não faça bochechos, não cuspa e não use canudo.",
-            "id": "aa99f5a0-a92f-4bbe-aaa6-b6ad7a1f39cb"
+            "id": "51b20ff0-0b70-42f5-b854-11da6eb5d585"
           },
           {
             "fromDay": 1,
             "toDay": 3,
             "text": "Durma com a cabeceira mais elevada.",
-            "id": "0299d489-b799-4414-ae42-f9f8945507e4"
+            "id": "05c67503-2b95-480c-930a-fa224afe2c00"
           },
           {
             "fromDay": 3,
             "toDay": 7,
             "text": "A partir de agora, compressas mornas ajudam a reduzir o inchaço.",
-            "id": "c1b47ed6-e63f-4eb0-a863-33078132cb10"
+            "id": "4ce0a9e2-3047-48ac-91f9-23eb5e6037d2"
           },
           {
             "fromDay": 3,
             "toDay": 7,
             "text": "Alimentos mornos e macios; evite grãos e farelos que ficam no local.",
-            "id": "5aa99c03-9b95-41ab-9bf3-293ebd58e1fd"
+            "id": "fb75dc24-2fd9-48fc-94c4-47f28e727fdf"
           },
           {
             "fromDay": 2,
             "toDay": 7,
             "text": "Escove os dentes com escova macia, com cuidado na região operada.",
-            "id": "bb1cf603-7182-43df-9982-8f75b125221f"
+            "id": "cb116115-05a0-476b-b37c-42e4e7f762e4"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Não fume e não consuma bebidas alcoólicas.",
-            "id": "d2beb5c4-73d9-4d7d-bd58-c19bea644e47"
+            "id": "66643fd1-f2fd-4a46-bc08-00bacc0c6ade"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Evite esforço físico e academia.",
-            "id": "f1464e2d-e649-41a5-9fad-4ede2636e35e"
+            "id": "82109d0a-a273-4768-901d-fa327ba02c43"
           },
           {
             "fromDay": 7,
             "toDay": 10,
             "text": "Confirme com a clínica a data de retorno para remoção dos pontos.",
-            "id": "30813813-d0cb-4cc4-83f4-33c14707b769"
+            "id": "4cb1176d-0349-420d-82e1-7f14b30e1a2b"
           }
         ]
       },
       "checkIns": [
         {
-          "id": "e5895e14-1605-45d8-a7bc-1936a36bbb11",
-          "createdAt": "2026-11-29T19:13:55.959Z",
+          "id": "523f6d53-2013-42a8-95f4-db6582b048eb",
+          "createdAt": "2026-11-29T19:38:12.384Z",
           "form": {
             "painLevel": 8,
             "painTypes": [
@@ -487,8 +487,8 @@
           }
         },
         {
-          "id": "c7e2840d-2db8-4788-950e-91c9877a61d1",
-          "createdAt": "2026-11-28T19:13:55.959Z",
+          "id": "7be5664e-f4ea-4f07-8111-c4a3a5bdd685",
+          "createdAt": "2026-11-28T19:38:12.384Z",
           "form": {
             "painLevel": 5,
             "painTypes": [
@@ -511,17 +511,17 @@
           }
         }
       ],
-      "createdAt": "2026-11-28T11:13:55.959Z",
-      "updatedAt": "2026-11-28T11:13:55.959Z",
-      "surgeonId": "e6956c66-5450-4237-bd27-8836ff75da61",
-      "accessCodeHash": "pbkdf2$100000$mrTGzqxn+H5Lrd9XAywJlg==$nLeUS6h/oYtY82nLOR+FlTEbyz2Q5JxxFKvpW3zKi8k="
+      "createdAt": "2026-11-28T11:38:12.384Z",
+      "updatedAt": "2026-11-28T11:38:12.384Z",
+      "surgeonId": "837b5458-8d7c-4314-a48b-7ee485e58c0d",
+      "accessCodeHash": "pbkdf2$100000$eiaV6orPlpjtLvMt39tZzg==$8LNamBMzx9xClfcG7DT8XEM/eabah+lIxmEA4LAc470="
     },
     {
-      "id": "ac4d2bf9-b081-4935-8e87-47f6e5658d88",
+      "id": "8f2aa32a-3ac6-49a1-a7ce-01c1e9d5e9e9",
       "name": "Mariana Costa",
       "phone": "11955554433",
       "procedure": "Enxerto ósseo (região 14)",
-      "surgeryDate": "2026-11-26T23:13:55.959Z",
+      "surgeryDate": "2026-11-26T23:38:12.384Z",
       "dentistName": "Dr. Roberto Mendes",
       "dentistPhone": "11999887766",
       "notes": "",
@@ -538,8 +538,8 @@
             "intervalHours": 8,
             "asNeeded": false,
             "totalDays": 7,
-            "id": "f63e1179-1853-44a1-8906-0153967680ed",
-            "startDate": "2026-11-26T23:13:55.959Z",
+            "id": "7b33185f-5d8b-4896-a423-6a19d926d7c5",
+            "startDate": "2026-11-26T23:38:12.384Z",
             "takenAt": []
           },
           {
@@ -550,8 +550,8 @@
             "intervalHours": 24,
             "asNeeded": false,
             "totalDays": 3,
-            "id": "53f366e4-3bac-406d-8fae-1d9f11845941",
-            "startDate": "2026-11-26T23:13:55.959Z",
+            "id": "e2b140b7-07a5-4fc4-80e8-9add3b893683",
+            "startDate": "2026-11-26T23:38:12.384Z",
             "takenAt": []
           },
           {
@@ -562,8 +562,8 @@
             "intervalHours": 6,
             "asNeeded": true,
             "totalDays": 5,
-            "id": "5240b2c7-f44e-4718-88ee-7e4d4a758943",
-            "startDate": "2026-11-26T23:13:55.959Z",
+            "id": "6a9b31fa-2ff1-4966-a3f2-a1e347a883f2",
+            "startDate": "2026-11-26T23:38:12.384Z",
             "takenAt": []
           },
           {
@@ -574,8 +574,8 @@
             "intervalHours": 12,
             "asNeeded": false,
             "totalDays": 7,
-            "id": "896ce022-6778-4f88-aeb8-47cde9119b57",
-            "startDate": "2026-11-26T23:13:55.959Z",
+            "id": "f94edd8e-906c-4e28-9651-e5066ea518b5",
+            "startDate": "2026-11-26T23:38:12.384Z",
             "takenAt": []
           }
         ],
@@ -584,62 +584,62 @@
             "fromDay": 1,
             "toDay": 2,
             "text": "Compressa de gelo no rosto, do lado operado: 15 min sim, 15 min não.",
-            "id": "13f1b509-2e69-4152-a278-2942aeb96d54"
+            "id": "72934196-adfd-461a-ad99-681c653d621c"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Alimentação fria ou gelada e pastosa (sorvete, iogurte, vitaminas).",
-            "id": "1ad71c86-461b-4574-a028-e3ff49a88b4b"
+            "id": "365e6060-828d-4d48-ad1d-86322fe9dab6"
           },
           {
             "fromDay": 1,
             "toDay": 2,
             "text": "Não faça bochechos, não cuspa e não use canudo.",
-            "id": "86bcdc2f-4e85-4ce5-926c-a0934effb680"
+            "id": "546b1536-0c7d-415a-95b7-0eda708f2d0a"
           },
           {
             "fromDay": 1,
             "toDay": 3,
             "text": "Durma com a cabeceira mais elevada.",
-            "id": "e88c923c-11de-42b3-8e94-22cc97566d39"
+            "id": "8bc0fa3b-1120-4ccc-922c-f74f08405095"
           },
           {
             "fromDay": 1,
             "toDay": 14,
             "text": "Não pressione a região do enxerto com a língua ou os dedos.",
-            "id": "025cdfd3-cb19-4103-a12e-ccd0f2ca1cb9"
+            "id": "3ad15843-0143-4eb8-8325-689553fc9379"
           },
           {
             "fromDay": 1,
             "toDay": 14,
             "text": "Evite assoar o nariz com força e espirre com a boca aberta.",
-            "id": "b39d3048-ad77-4783-b80a-2ae7ba92ff24"
+            "id": "785c6965-5f26-41c9-88a0-fb35cab580a4"
           },
           {
             "fromDay": 3,
             "toDay": 14,
             "text": "Alimentação macia, mastigando do lado oposto.",
-            "id": "01d51d6e-a124-45c5-a71e-487054f031aa"
+            "id": "8998e47c-1814-4af0-afcd-abd88e1a11cb"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Não fume e não consuma bebidas alcoólicas.",
-            "id": "7de64685-7d78-443d-84e8-0f250ecc5acd"
+            "id": "ca7d1127-1c77-4729-9da8-7c964e613793"
           },
           {
             "fromDay": 1,
             "toDay": 7,
             "text": "Evite esforço físico e academia.",
-            "id": "1c241f37-4b46-48fa-ae90-1c295919a73e"
+            "id": "fef79707-aa10-4200-a7d9-178dc585f843"
           }
         ]
       },
       "checkIns": [
         {
-          "id": "60149676-fd1a-49bb-96e7-d23af84d9976",
-          "createdAt": "2026-11-29T17:13:55.959Z",
+          "id": "d1df9860-0620-42ce-bc9e-b9ae617ac426",
+          "createdAt": "2026-11-29T17:38:12.384Z",
           "form": {
             "painLevel": 3,
             "painTypes": [],
@@ -665,10 +665,11 @@
           }
         }
       ],
-      "createdAt": "2026-11-26T23:13:55.959Z",
-      "updatedAt": "2026-11-26T23:13:55.959Z",
-      "surgeonId": "e6956c66-5450-4237-bd27-8836ff75da61",
-      "accessCodeHash": "pbkdf2$100000$i9zzGfpAewCJ9lMBtwLkvA==$i6NOqEEBjFZ7Z7tyB5zFs1vptc4PwrmBeOj6GHEzRv0="
+      "createdAt": "2026-11-26T23:38:12.384Z",
+      "updatedAt": "2026-11-26T23:38:12.384Z",
+      "surgeonId": "837b5458-8d7c-4314-a48b-7ee485e58c0d",
+      "accessCodeHash": "pbkdf2$100000$ZMFn6lq49dAJorAx63xZ9g==$CZjWOUtLstZqSgyo1kfqqp9IQ/rbNjNksSiX/j5rF1Q="
     }
-  ]
+  ],
+  "deleted": []
 }

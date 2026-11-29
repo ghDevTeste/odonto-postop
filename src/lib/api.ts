@@ -3,7 +3,7 @@
 import type { CheckInRecord, PatientInput, PatientRecord, Role, Session, SessionInfo } from '../types'
 import { ApiError } from './apiError'
 import { hashSecret, newAccessCode, verifySecret } from './crypto'
-import { exportDb, importDb, readDb, resetDb, updateDb } from './db'
+import { exportDb, importDb, readDb, resetDb, syncBaseline, updateDb } from './db'
 import type { DbData, StoredPatient } from './dbTypes'
 import { evaluateTriage } from './triage'
 import { ValidationError, parseCheckInForm, parseLogin, parsePatientInput, parseSurgeonRegistration } from './validate'
@@ -38,13 +38,13 @@ function writeSession(session: StoredSession | null) {
     if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
     else localStorage.removeItem(SESSION_KEY)
   } catch {
-    throw new ApiError(0, 'Este navegador bloqueou o armazenamento local, necessário para entrar.')
+    throw new ApiError(0, 'Seu navegador está bloqueando o salvamento de dados (por exemplo, em aba anônima). Abra o app em uma aba normal.')
   }
 }
 
 function requireRole(role: Role): string {
   const session = readSession()
-  if (!session) throw new ApiError(401, 'Faça login para continuar')
+  if (!session) throw new ApiError(401, 'Entre na sua conta para continuar')
   if (session.role !== role) throw new ApiError(403, 'Acesso não permitido para este tipo de conta')
   return session.userId
 }
@@ -53,7 +53,7 @@ function describeSession(data: DbData, { role, userId }: StoredSession): Session
   let info: Session
   if (role === 'cirurgiao') {
     const s = data.surgeons.find((x) => x.id === userId)
-    if (!s) throw new ApiError(401, 'Sessão inválida')
+    if (!s) throw new ApiError(401, 'Sua sessão não é mais válida. Entre novamente.')
     info = { role, surgeon: { id: s.id, name: s.name, email: s.email, phone: s.phone } }
   } else {
     const p = data.patients.find((x) => x.id === userId)
@@ -113,13 +113,20 @@ function changeDose(medId: string, take: boolean) {
   )
 }
 
+/** Confere o db.json publicado; true se a conferência terminou (false: sem rede). */
+const refreshed = () => syncBaseline().then(() => true, () => false)
+
 /** Executa uma operação traduzindo erros de validação e tratando sessão inválida. */
 async function run<T>(task: () => Promise<T>, { auth = false } = {}): Promise<T> {
   try {
     return await task()
   } catch (err) {
     if (err instanceof ValidationError) throw new ApiError(400, 'Dados inválidos', err.errors)
-    if (err instanceof ApiError && err.status === 401 && !auth) onUnauthorized?.()
+    if (err instanceof ApiError && err.status === 401 && !auth) {
+      // Cadastro removido ou sessão inválida: encerra também a sessão guardada no aparelho.
+      writeSession(null)
+      onUnauthorized?.()
+    }
     throw err
   }
 }
@@ -148,11 +155,17 @@ export const api = {
         async () => {
           const input = parseLogin({ role: 'cirurgiao', email, password })
           if (input.role !== 'cirurgiao') throw new ApiError(400, 'Login inválido')
-          const data = await readDb()
-          const surgeon = data.surgeons.find((s) => s.email === input.email)
-          if (!surgeon || !(await verifySecret(input.password, surgeon.passwordHash))) {
-            throw new ApiError(401, 'E-mail ou senha incorretos')
+          const find = async (data: DbData) => {
+            const found = data.surgeons.find((s) => s.email === input.email)
+            return found && (await verifySecret(input.password, found.passwordHash)) ? found : null
           }
+          let data = await readDb()
+          let surgeon = await find(data)
+          if (!surgeon && (await refreshed())) {
+            data = await readDb()
+            surgeon = await find(data)
+          }
+          if (!surgeon) throw new ApiError(401, 'E-mail ou senha incorretos')
           const session: StoredSession = { role: 'cirurgiao', userId: surgeon.id }
           writeSession(session)
           return describeSession(data, session)
@@ -165,20 +178,26 @@ export const api = {
         async () => {
           const input = parseLogin({ role: 'paciente', phone, code })
           if (input.role !== 'paciente') throw new ApiError(400, 'Login inválido')
-          const data = await readDb()
           const wanted = normalizePhone(input.phone)
-          // O mesmo telefone pode ter mais de um cadastro (ex.: cirurgias diferentes); vale o código que bater.
-          const candidates = data.patients
-            .filter((p) => normalizePhone(p.phone) === wanted)
-            .sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'ativo' ? -1 : 1))
-          for (const p of candidates) {
-            if (await verifySecret(input.code, p.accessCodeHash)) {
-              const session: StoredSession = { role: 'paciente', userId: p.id }
-              writeSession(session)
-              return describeSession(data, session)
-            }
+          const find = async (data: DbData) => {
+            // O mesmo telefone pode ter mais de um cadastro (ex.: cirurgias diferentes); vale o código que bater.
+            const candidates = data.patients
+              .filter((p) => normalizePhone(p.phone) === wanted)
+              .sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'ativo' ? -1 : 1))
+            for (const p of candidates) if (await verifySecret(input.code, p.accessCodeHash)) return p
+            return null
           }
-          throw new ApiError(401, 'Telefone ou código de acesso incorretos')
+          let data = await readDb()
+          let patient = await find(data)
+          // Pode haver um db.json mais novo (cadastro recém-publicado): busca de novo antes de recusar.
+          if (!patient && (await refreshed())) {
+            data = await readDb()
+            patient = await find(data)
+          }
+          if (!patient) throw new ApiError(401, 'Telefone ou código de acesso incorretos')
+          const session: StoredSession = { role: 'paciente', userId: patient.id }
+          writeSession(session)
+          return describeSession(data, session)
         },
         { auth: true },
       ),
@@ -254,6 +273,7 @@ export const api = {
         await updateDb((data) => {
           const patient = ownPatient(data, surgeonId, id)
           data.patients = data.patients.filter((p) => p !== patient)
+          data.deleted.push(patient.id)
         })
       }),
 
@@ -263,7 +283,10 @@ export const api = {
         const accessCode = newAccessCode()
         const accessCodeHash = await hashSecret(accessCode)
         await updateDb((data) => {
-          ownPatient(data, surgeonId, id).accessCodeHash = accessCodeHash
+          const patient = ownPatient(data, surgeonId, id)
+          patient.accessCodeHash = accessCodeHash
+          // Sem isto, um db.json publicado com o mesmo updatedAt traria o código antigo de volta ao mesclar.
+          patient.updatedAt = new Date().toISOString()
         })
         return { accessCode }
       }),
@@ -300,7 +323,15 @@ export const api = {
   /** Banco de dados do aparelho: exportar/importar o JSON e voltar ao db.json do site. */
   data: {
     exportJson: () => run(exportDb),
-    importJson: (text: string) => run(async () => importDb(text)),
-    reset: () => run(resetDb),
+    importJson: (text: string) =>
+      run(async () => {
+        importDb(text)
+        writeSession(null)
+      }),
+    reset: () =>
+      run(async () => {
+        await resetDb()
+        writeSession(null)
+      }),
   },
 }

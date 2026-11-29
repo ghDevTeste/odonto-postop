@@ -66,7 +66,7 @@ export default function PatientFormPage() {
         title={existing ? `Editar ${existing.name.split(' ')[0]}` : 'Novo paciente'}
         subtitle={
           existing
-            ? 'Alterações aparecem no app do paciente na próxima atualização.'
+            ? 'O paciente só vê as alterações depois que você publicar os dados (menu Dados e publicação).'
             : 'Cadastre o paciente e monte a rotina pós-cirúrgica dele.'
         }
       />

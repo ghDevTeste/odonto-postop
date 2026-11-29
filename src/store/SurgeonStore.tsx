@@ -15,8 +15,11 @@ interface SurgeonStore {
   updatePatient: (id: string, input: PatientInput) => Promise<PatientRecord>
   deletePatient: (id: string) => Promise<void>
   newAccessCode: (id: string) => Promise<string>
-  /** Baixa o banco atual como db.json (para publicar no repositório do site). */
+  /** Salva o arquivo de dados neste aparelho (para publicar e como cópia de segurança). */
   exportDb: () => Promise<void>
+  /** Compartilha o arquivo de dados (WhatsApp, e-mail…) pelo menu do aparelho. */
+  shareDb: () => Promise<void>
+  canShareDb: boolean
   /** Substitui o banco deste aparelho pelo conteúdo de um db.json. */
   importDb: (file: File) => Promise<void>
   /** Descarta as alterações deste aparelho e volta ao db.json publicado no site. */
@@ -25,11 +28,21 @@ interface SurgeonStore {
 
 const SurgeonContext = createContext<SurgeonStore | null>(null)
 
+function canShareFile(): boolean {
+  try {
+    return typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'db.json', { type: 'application/json' })] })
+  } catch {
+    return false
+  }
+}
+
 function saveFile(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
   const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  document.body.append(link) // Safari/Firefox só baixam se o link estiver no documento
   link.click()
-  URL.revokeObjectURL(url)
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonProfile; children: ReactNode }) {
@@ -63,9 +76,19 @@ export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonPro
       exportDb: async () => {
         try {
           saveFile('db.json', await api.data.exportJson())
-          notify('db.json baixado. Substitua public/db.json no repositório para publicar.')
+          notify('Arquivo salvo. Agora envie-o para quem cuida do site (passo 2).')
         } catch (err) {
           notify((err as Error).message)
+        }
+      },
+      canShareDb: canShareFile(),
+      shareDb: async () => {
+        try {
+          const file = new File([await api.data.exportJson()], 'db.json', { type: 'application/json' })
+          await navigator.share({ files: [file], title: 'Dados do OdontoPost-Op' })
+        } catch (err) {
+          // Cancelar o compartilhamento não é um erro.
+          if ((err as Error).name !== 'AbortError') notify('Não foi possível compartilhar. Use "Salvar arquivo de dados".')
         }
       },
       importDb: async (file) => {
@@ -73,7 +96,7 @@ export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonPro
           await api.data.importJson(await file.text())
           // As contas podem ter mudado: é preciso entrar de novo.
           clearSession()
-          notify('Dados importados. Entre novamente.')
+          notify('Cópia recuperada. Entre novamente.')
         } catch (err) {
           notify((err as Error).message)
         }
@@ -82,7 +105,7 @@ export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonPro
         try {
           await api.data.reset()
           clearSession()
-          notify('Dados restaurados para o db.json do site. Entre novamente.')
+          notify('Alterações desfeitas. Entre novamente.')
         } catch (err) {
           notify((err as Error).message)
         }

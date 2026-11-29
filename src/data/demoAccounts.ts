@@ -1,4 +1,4 @@
-// Credenciais das contas de demonstração criadas em server/seed.ts.
+// Credenciais das contas de demonstração criadas em src/lib/seed.ts.
 // A tela de login só as exibe em modo de desenvolvimento.
 export const DEMO_SURGEON = {
   name: 'Dr. Roberto Mendes',

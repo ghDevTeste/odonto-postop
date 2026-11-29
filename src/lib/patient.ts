@@ -1,4 +1,5 @@
 import type { PatientInput, PatientRecord } from '../types'
+import { maskCode } from './mask'
 
 /** Campos editáveis de um paciente já cadastrado. */
 export function toInput({ id: _id, checkIns: _c, createdAt: _cr, updatedAt: _u, ...input }: PatientRecord): PatientInput {
@@ -17,7 +18,7 @@ export function accessMessage(name: string, phone: string, code: string): string
     `Olá, ${name.split(' ')[0]}! Seu acompanhamento pós-operatório já está disponível.`,
     '',
     `Acesse: ${patientLoginLink(phone)}`,
-    `Seu código de acesso: *${code}*`,
+    `Seu código de acesso: *${maskCode(code)}*`,
     '',
     'Dica: depois de entrar, adicione o app à tela de início do celular.',
   ].join('\n')

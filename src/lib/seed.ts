@@ -146,5 +146,6 @@ export async function createSeed(now = Date.now()): Promise<DbData> {
       },
     ],
     patients,
+    deleted: [],
   }
 }
