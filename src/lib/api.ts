@@ -1,47 +1,130 @@
-import type { CheckInForm, CheckInRecord, PatientInput, PatientRecord, SessionInfo } from '../types'
+// "API" do app: o mesmo contrato que antes falava com o servidor, agora executado no próprio navegador
+// sobre o banco JSON (ver db.ts). Não há backend: o app é 100% estático (GitHub Pages).
+import type { CheckInRecord, PatientInput, PatientRecord, Role, Session, SessionInfo } from '../types'
+import { ApiError } from './apiError'
+import { hashSecret, newAccessCode, verifySecret } from './crypto'
+import { exportDb, importDb, readDb, resetDb, updateDb } from './db'
+import type { DbData, StoredPatient } from './dbTypes'
+import { evaluateTriage } from './triage'
+import { ValidationError, parseCheckInForm, parseLogin, parsePatientInput, parseSurgeonRegistration } from './validate'
 
-export class ApiError extends Error {
-  readonly status: number
-  readonly details: string[]
-  constructor(status: number, message: string, details: string[] = []) {
-    super(message)
-    this.status = status
-    this.details = details
-  }
-}
+export { ApiError }
 
-/** Chamado quando a sessão expira (401), para levar o usuário de volta ao login. */
+/** Chamado quando a sessão deixa de valer (ex.: cadastro removido), para levar o usuário de volta ao login. */
 let onUnauthorized: (() => void) | null = null
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let res: Response
-  try {
-    res = await fetch(`/api${path}`, {
-      method,
-      credentials: 'same-origin',
-      headers: {
-        // Exigido pelo servidor em toda escrita (proteção CSRF).
-        'X-OdontoPostOp': '1',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-  } catch {
-    throw new ApiError(0, 'Sem conexão com o servidor. Verifique a internet e tente de novo.')
-  }
-  if (res.status === 204) return undefined as T
-  const data = await res.json().catch(() => null)
-  if (!res.ok) {
-    if (res.status === 401 && !path.startsWith('/auth/')) onUnauthorized?.()
-    throw new ApiError(res.status, data?.error ?? `Erro ${res.status}`, data?.details)
-  }
-  return data as T
+// --- sessão (fica só neste aparelho) ------------------------------------------------------------
+
+const SESSION_KEY = 'odontopostop:session'
+interface StoredSession {
+  role: Role
+  userId: string
 }
 
-const patient = (id: string) => `/patients/${encodeURIComponent(id)}`
+function readSession(): StoredSession | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as StoredSession | null
+    return value && (value.role === 'cirurgiao' || value.role === 'paciente') && typeof value.userId === 'string' ? value : null
+  } catch {
+    return null
+  }
+}
+
+function writeSession(session: StoredSession | null) {
+  try {
+    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    else localStorage.removeItem(SESSION_KEY)
+  } catch {
+    throw new ApiError(0, 'Este navegador bloqueou o armazenamento local, necessário para entrar.')
+  }
+}
+
+function requireRole(role: Role): string {
+  const session = readSession()
+  if (!session) throw new ApiError(401, 'Faça login para continuar')
+  if (session.role !== role) throw new ApiError(403, 'Acesso não permitido para este tipo de conta')
+  return session.userId
+}
+
+function describeSession(data: DbData, { role, userId }: StoredSession): SessionInfo {
+  let info: Session
+  if (role === 'cirurgiao') {
+    const s = data.surgeons.find((x) => x.id === userId)
+    if (!s) throw new ApiError(401, 'Sessão inválida')
+    info = { role, surgeon: { id: s.id, name: s.name, email: s.email, phone: s.phone } }
+  } else {
+    const p = data.patients.find((x) => x.id === userId)
+    if (!p) throw new ApiError(401, 'Cadastro não encontrado. Fale com a clínica.')
+    info = { role, patient: { id: p.id, name: p.name } }
+  }
+  return { session: info }
+}
+
+// --- helpers de dados -----------------------------------------------------------------------------
+
+/** Telefones comparados sem o código do país. */
+const normalizePhone = (phone: string) => {
+  const digits = phone.replace(/\D/g, '')
+  return digits.length >= 12 && digits.startsWith('55') ? digits.slice(2) : digits
+}
+
+/** Remove campos internos antes de entregar às telas. */
+function toPublic({ surgeonId: _s, accessCodeHash: _a, ...patient }: StoredPatient, role: Role): PatientRecord {
+  // Anotações internas da equipe nunca aparecem para o paciente.
+  return role === 'paciente' ? { ...patient, notes: '' } : patient
+}
+
+/** Aplica os dados editados, preservando o histórico de doses das medicações que continuam na rotina. */
+function applyInput(target: StoredPatient, input: PatientInput) {
+  const previousDoses = new Map(target.routine.meds.map((m) => [m.id, m.takenAt]))
+  Object.assign(target, input, { updatedAt: new Date().toISOString() })
+  for (const med of target.routine.meds) {
+    med.startDate = target.surgeryDate
+    med.takenAt = previousDoses.get(med.id) ?? []
+  }
+}
+
+function ownPatient(data: DbData, surgeonId: string, id: string): StoredPatient {
+  const patient = data.patients.find((p) => p.id === id && p.surgeonId === surgeonId)
+  if (!patient) throw new ApiError(404, 'Paciente não encontrado')
+  return patient
+}
+
+function selfPatient(data: DbData): StoredPatient {
+  const id = requireRole('paciente')
+  const patient = data.patients.find((p) => p.id === id)
+  if (!patient) throw new ApiError(401, 'Cadastro não encontrado. Fale com a clínica.')
+  return patient
+}
+
+function changeDose(medId: string, take: boolean) {
+  return run(() =>
+    updateDb((data) => {
+      const p = selfPatient(data)
+      const med = p.routine.meds.find((m) => m.id === medId)
+      if (!med) throw new ApiError(404, 'Medicação não encontrada')
+      if (take) med.takenAt.unshift(new Date().toISOString())
+      else med.takenAt.shift()
+      return toPublic(p, 'paciente')
+    }),
+  )
+}
+
+/** Executa uma operação traduzindo erros de validação e tratando sessão inválida. */
+async function run<T>(task: () => Promise<T>, { auth = false } = {}): Promise<T> {
+  try {
+    return await task()
+  } catch (err) {
+    if (err instanceof ValidationError) throw new ApiError(400, 'Dados inválidos', err.errors)
+    if (err instanceof ApiError && err.status === 401 && !auth) onUnauthorized?.()
+    throw err
+  }
+}
+
+const newId = () => crypto.randomUUID()
 
 export interface NewPatientResult {
   patient: PatientRecord
@@ -50,32 +133,174 @@ export interface NewPatientResult {
 
 export const api = {
   auth: {
-    me: () => request<SessionInfo>('GET', '/auth/me'),
+    me: () =>
+      run(
+        async () => {
+          const session = readSession()
+          if (!session) throw new ApiError(401, 'Não autenticado')
+          return describeSession(await readDb(), session)
+        },
+        { auth: true },
+      ),
+
     loginSurgeon: (email: string, password: string) =>
-      request<SessionInfo>('POST', '/auth/login', { role: 'cirurgiao', email, password }),
+      run(
+        async () => {
+          const input = parseLogin({ role: 'cirurgiao', email, password })
+          if (input.role !== 'cirurgiao') throw new ApiError(400, 'Login inválido')
+          const data = await readDb()
+          const surgeon = data.surgeons.find((s) => s.email === input.email)
+          if (!surgeon || !(await verifySecret(input.password, surgeon.passwordHash))) {
+            throw new ApiError(401, 'E-mail ou senha incorretos')
+          }
+          const session: StoredSession = { role: 'cirurgiao', userId: surgeon.id }
+          writeSession(session)
+          return describeSession(data, session)
+        },
+        { auth: true },
+      ),
+
     loginPatient: (phone: string, code: string) =>
-      request<SessionInfo>('POST', '/auth/login', { role: 'paciente', phone, code }),
+      run(
+        async () => {
+          const input = parseLogin({ role: 'paciente', phone, code })
+          if (input.role !== 'paciente') throw new ApiError(400, 'Login inválido')
+          const data = await readDb()
+          const wanted = normalizePhone(input.phone)
+          // O mesmo telefone pode ter mais de um cadastro (ex.: cirurgias diferentes); vale o código que bater.
+          const candidates = data.patients
+            .filter((p) => normalizePhone(p.phone) === wanted)
+            .sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'ativo' ? -1 : 1))
+          for (const p of candidates) {
+            if (await verifySecret(input.code, p.accessCodeHash)) {
+              const session: StoredSession = { role: 'paciente', userId: p.id }
+              writeSession(session)
+              return describeSession(data, session)
+            }
+          }
+          throw new ApiError(401, 'Telefone ou código de acesso incorretos')
+        },
+        { auth: true },
+      ),
+
     register: (input: { name: string; email: string; phone: string; password: string }) =>
-      request<SessionInfo>('POST', '/auth/register', input),
-    logout: () => request<void>('POST', '/auth/logout'),
+      run(
+        async () => {
+          const parsed = parseSurgeonRegistration(input)
+          const passwordHash = await hashSecret(parsed.password)
+          const surgeon = await updateDb((data) => {
+            if (data.surgeons.some((s) => s.email === parsed.email)) throw new ApiError(409, 'Já existe uma conta com este e-mail')
+            const record = {
+              id: newId(),
+              name: parsed.name,
+              email: parsed.email,
+              phone: parsed.phone,
+              passwordHash,
+              createdAt: new Date().toISOString(),
+            }
+            data.surgeons.push(record)
+            return record
+          })
+          const session: StoredSession = { role: 'cirurgiao', userId: surgeon.id }
+          writeSession(session)
+          return describeSession(await readDb(), session)
+        },
+        { auth: true },
+      ),
+
+    logout: async () => writeSession(null),
   },
 
   /** Conta de cirurgião. */
   surgeon: {
-    listPatients: () => request<PatientRecord[]>('GET', '/patients'),
-    createPatient: (input: PatientInput) => request<NewPatientResult>('POST', '/patients', input),
-    updatePatient: (id: string, input: PatientInput) => request<PatientRecord>('PUT', patient(id), input),
-    deletePatient: (id: string) => request<void>('DELETE', patient(id)),
-    newAccessCode: (id: string) => request<{ accessCode: string }>('POST', `${patient(id)}/access-code`),
-    resetDemo: () => request<void>('POST', '/reset'),
+    listPatients: () =>
+      run(async () => {
+        const surgeonId = requireRole('cirurgiao')
+        const { patients } = await readDb()
+        return patients.filter((p) => p.surgeonId === surgeonId).map((p) => toPublic(p, 'cirurgiao'))
+      }),
+
+    createPatient: (body: PatientInput) =>
+      run(async (): Promise<NewPatientResult> => {
+        const surgeonId = requireRole('cirurgiao')
+        const input = parsePatientInput(body)
+        const accessCode = newAccessCode()
+        const accessCodeHash = await hashSecret(accessCode)
+        const patient = await updateDb((data) => {
+          const now = new Date().toISOString()
+          const record: StoredPatient = { ...input, id: newId(), checkIns: [], createdAt: now, updatedAt: now, surgeonId, accessCodeHash }
+          applyInput(record, input)
+          data.patients.unshift(record)
+          return record
+        })
+        return { patient: toPublic(patient, 'cirurgiao'), accessCode }
+      }),
+
+    updatePatient: (id: string, body: PatientInput) =>
+      run(async () => {
+        const surgeonId = requireRole('cirurgiao')
+        const input = parsePatientInput(body)
+        const patient = await updateDb((data) => {
+          const record = ownPatient(data, surgeonId, id)
+          applyInput(record, input)
+          return record
+        })
+        return toPublic(patient, 'cirurgiao')
+      }),
+
+    deletePatient: (id: string) =>
+      run(async () => {
+        const surgeonId = requireRole('cirurgiao')
+        await updateDb((data) => {
+          const patient = ownPatient(data, surgeonId, id)
+          data.patients = data.patients.filter((p) => p !== patient)
+        })
+      }),
+
+    newAccessCode: (id: string) =>
+      run(async () => {
+        const surgeonId = requireRole('cirurgiao')
+        const accessCode = newAccessCode()
+        const accessCodeHash = await hashSecret(accessCode)
+        await updateDb((data) => {
+          ownPatient(data, surgeonId, id).accessCodeHash = accessCodeHash
+        })
+        return { accessCode }
+      }),
   },
 
   /** Conta de paciente (sempre o próprio cadastro). */
   me: {
-    patient: () => request<PatientRecord>('GET', '/me/patient'),
-    addCheckIn: (form: CheckInForm) =>
-      request<{ patient: PatientRecord; record: CheckInRecord }>('POST', '/me/checkins', form),
-    takeDose: (medId: string) => request<PatientRecord>('POST', `/me/meds/${encodeURIComponent(medId)}/doses`),
-    undoDose: (medId: string) => request<PatientRecord>('DELETE', `/me/meds/${encodeURIComponent(medId)}/doses`),
+    patient: () =>
+      run(async () => {
+        requireRole('paciente')
+        return toPublic(selfPatient(await readDb()), 'paciente')
+      }),
+
+    addCheckIn: (body: unknown) =>
+      run(async () => {
+        const form = parseCheckInForm(body)
+        return updateDb((data) => {
+          const patient = selfPatient(data)
+          const record: CheckInRecord = {
+            id: newId(),
+            createdAt: new Date().toISOString(),
+            form,
+            triage: evaluateTriage(form),
+          }
+          patient.checkIns.unshift(record)
+          return { patient: toPublic(patient, 'paciente'), record }
+        })
+      }),
+
+    takeDose: (medId: string) => changeDose(medId, true),
+    undoDose: (medId: string) => changeDose(medId, false),
+  },
+
+  /** Banco de dados do aparelho: exportar/importar o JSON e voltar ao db.json do site. */
+  data: {
+    exportJson: () => run(exportDb),
+    importJson: (text: string) => run(async () => importDb(text)),
+    reset: () => run(resetDb),
   },
 }

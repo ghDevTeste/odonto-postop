@@ -11,11 +11,10 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "dev:celular": "vite --host",
-    "start": "node server/index.ts",
-    "build:vercel": "npm run build && node scripts/build-vercel.mjs"
+    "gen:db": "node scripts/gen-db.ts",
+    "gen:db:vazio": "node scripts/gen-db.ts --empty"
   },
   "dependencies": {
-    "@upstash/redis": "1.39.0",
     "lucide-react": "^1.59.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -27,7 +26,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "esbuild": "0.28.2",
     "oxlint": "^1.88.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.0.2",

@@ -23,8 +23,4 @@ dist-ssr
 *.sln
 *.sw?
 
-# Banco de dados local (gerado automaticamente)
-server/data/
 
-# Saída de build da Vercel
-.vercel

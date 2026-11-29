@@ -1,5 +1,5 @@
-import { Camera, ClipboardCheck, Home, Loader2, Pill, RotateCcw, UserPlus, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Camera, ClipboardCheck, Download, Home, Loader2, Pill, RotateCcw, Upload, UserPlus, Users } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { getDoseStatus } from '../lib/medication'
 import { isSameDay, useNow } from '../lib/time'
@@ -94,14 +94,15 @@ export function SurgeonArea() {
   const { info } = useAuth()
   if (info?.session.role !== 'cirurgiao') return null
   return (
-    <SurgeonDataProvider surgeon={info.session.surgeon} canResetDemo={info.canResetDemo}>
+    <SurgeonDataProvider surgeon={info.session.surgeon}>
       <SurgeonShell />
     </SurgeonDataProvider>
   )
 }
 
 function SurgeonShell() {
-  const { surgeon, status, error, reload, canResetDemo, resetDemo } = useSurgeonStore()
+  const { surgeon, status, error, reload, exportDb, importDb, resetDb } = useSurgeonStore()
+  const fileInput = useRef<HTMLInputElement>(null)
 
   const nav: NavItem[] = [
     { to: '/dentista', label: 'Pacientes', icon: Users, end: true },
@@ -115,18 +116,37 @@ function SurgeonShell() {
       nav={nav}
       data={{ status, error, reload }}
       sidebarExtra={
-        canResetDemo && (
+        <>
+          <button onClick={() => void exportDb()} className={sidebarButton}>
+            <Download className="size-4" />
+            Exportar db.json
+          </button>
+          <button onClick={() => fileInput.current?.click()} className={sidebarButton}>
+            <Upload className="size-4" />
+            Importar db.json
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file && confirm('Importar este arquivo? Os dados deste aparelho serão substituídos.')) void importDb(file)
+            }}
+          />
           <button
             onClick={() =>
-              confirm('Restaurar os dados de demonstração? Todo o banco (contas e pacientes) será recriado.') &&
-              void resetDemo()
+              confirm('Voltar ao db.json publicado no site? As alterações feitas neste aparelho serão descartadas.') &&
+              void resetDb()
             }
             className={sidebarButton}
           >
             <RotateCcw className="size-4" />
-            Restaurar demonstração
+            Restaurar do site
           </button>
-        )
+        </>
       }
     />
   )

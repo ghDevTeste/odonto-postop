@@ -9,7 +9,7 @@ interface AuthStore {
   loginPatient: (phone: string, code: string) => Promise<void>
   register: (input: { name: string; email: string; phone: string; password: string }) => Promise<void>
   logout: () => Promise<void>
-  /** Sessão encerrada pelo servidor (ex.: dados de demonstração restaurados). */
+  /** Sessão encerrada localmente (ex.: banco restaurado ou importado). */
   clearSession: () => void
   /** Mensagem curta exibida como aviso flutuante. */
   toast: string | null

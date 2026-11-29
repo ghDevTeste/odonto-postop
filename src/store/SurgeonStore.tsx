@@ -15,21 +15,24 @@ interface SurgeonStore {
   updatePatient: (id: string, input: PatientInput) => Promise<PatientRecord>
   deletePatient: (id: string) => Promise<void>
   newAccessCode: (id: string) => Promise<string>
-  canResetDemo: boolean
-  resetDemo: () => Promise<void>
+  /** Baixa o banco atual como db.json (para publicar no repositório do site). */
+  exportDb: () => Promise<void>
+  /** Substitui o banco deste aparelho pelo conteúdo de um db.json. */
+  importDb: (file: File) => Promise<void>
+  /** Descarta as alterações deste aparelho e volta ao db.json publicado no site. */
+  resetDb: () => Promise<void>
 }
 
 const SurgeonContext = createContext<SurgeonStore | null>(null)
 
-export function SurgeonDataProvider({
-  surgeon,
-  canResetDemo,
-  children,
-}: {
-  surgeon: SurgeonProfile
-  canResetDemo: boolean
-  children: ReactNode
-}) {
+function saveFile(name: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonProfile; children: ReactNode }) {
   const { notify, clearSession } = useAuth()
   const { data, setData, status, error, reload } = useRemoteData(api.surgeon.listPatients)
 
@@ -57,19 +60,35 @@ export function SurgeonDataProvider({
         setData(patients.filter((p) => p.id !== id))
       },
       newAccessCode: async (id) => (await api.surgeon.newAccessCode(id)).accessCode,
-      canResetDemo,
-      resetDemo: async () => {
+      exportDb: async () => {
         try {
-          await api.surgeon.resetDemo()
-          // Os dados (e as contas) foram recriados: é preciso entrar de novo.
+          saveFile('db.json', await api.data.exportJson())
+          notify('db.json baixado. Substitua public/db.json no repositório para publicar.')
+        } catch (err) {
+          notify((err as Error).message)
+        }
+      },
+      importDb: async (file) => {
+        try {
+          await api.data.importJson(await file.text())
+          // As contas podem ter mudado: é preciso entrar de novo.
           clearSession()
-          notify('Demonstração restaurada. Entre novamente.')
+          notify('Dados importados. Entre novamente.')
+        } catch (err) {
+          notify((err as Error).message)
+        }
+      },
+      resetDb: async () => {
+        try {
+          await api.data.reset()
+          clearSession()
+          notify('Dados restaurados para o db.json do site. Entre novamente.')
         } catch (err) {
           notify((err as Error).message)
         }
       },
     }
-  }, [surgeon, status, error, reload, data, setData, canResetDemo, notify, clearSession])
+  }, [surgeon, status, error, reload, data, setData, notify, clearSession])
 
   return <SurgeonContext.Provider value={store}>{children}</SurgeonContext.Provider>
 }

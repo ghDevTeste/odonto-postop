@@ -123,6 +123,4 @@ export type Session =
 
 export interface SessionInfo {
   session: Session
-  /** Restaurar a demonstração só existe fora de produção. */
-  canResetDemo: boolean
 }

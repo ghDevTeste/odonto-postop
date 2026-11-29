@@ -5,7 +5,7 @@ import type {
   Medication,
   PatientInput,
   PatientStatus,
-} from '../src/types.ts'
+} from '../types'
 
 export class ValidationError extends Error {
   readonly errors: string[]

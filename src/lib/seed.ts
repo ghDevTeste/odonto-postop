@@ -1,12 +1,12 @@
-// Dados de demonstração gravados quando o db.json ainda não existe (ou ao restaurar a demo).
-// As datas são relativas ao momento da criação, para a demo sempre parecer "em andamento".
-import { EMPTY_CHECKIN } from '../src/data/defaults.ts'
-import { DEMO_PATIENTS, DEMO_SURGEON } from '../src/data/demoAccounts.ts'
-import { PROTOCOLS, buildRoutine } from '../src/data/protocols.ts'
-import { evaluateTriage } from '../src/lib/triage.ts'
-import type { CheckInForm, CheckInRecord, PatientRecord } from '../src/types.ts'
-import { hashSecret } from './auth.ts'
-import { DB_VERSION, type DbData, type StoredPatient } from './db.ts'
+// Dados de demonstração, usados por scripts/gen-db.ts para gerar o public/db.json.
+// As datas são relativas ao momento da geração; no navegador elas são deslocadas (ver db.ts).
+import { EMPTY_CHECKIN } from '../data/defaults.ts'
+import { DEMO_PATIENTS, DEMO_SURGEON } from '../data/demoAccounts.ts'
+import { PROTOCOLS, buildRoutine } from '../data/protocols.ts'
+import type { CheckInForm, CheckInRecord, PatientRecord } from '../types.ts'
+import { hashSecret } from './crypto.ts'
+import { DB_VERSION, type DbData, type StoredPatient } from './dbTypes.ts'
+import { evaluateTriage } from './triage.ts'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -133,6 +133,8 @@ export async function createSeed(now = Date.now()): Promise<DbData> {
 
   return {
     version: DB_VERSION,
+    revision: iso(now),
+    demo: true,
     surgeons: [
       {
         id: surgeonId,
@@ -144,14 +146,5 @@ export async function createSeed(now = Date.now()): Promise<DbData> {
       },
     ],
     patients,
-    sessions: [],
   }
 }
-
-/** Banco vazio, usado em produção: o primeiro cirurgião cria a conta em /cadastro. */
-export async function createEmptyDb(): Promise<DbData> {
-  return { version: DB_VERSION, surgeons: [], patients: [], sessions: [] }
-}
-
-/** Dados iniciais do banco: demonstração ou vazio. */
-export const initialData = (demo: boolean) => (demo ? createSeed : createEmptyDb)

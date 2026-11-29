@@ -1,6 +1,9 @@
 // Service worker: permite instalar o app e abri-lo mesmo sem internet.
-const CACHE = 'odontopostop-v2'
-const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png']
+// Funciona em qualquer subcaminho (GitHub Pages): tudo é relativo ao escopo do service worker.
+const CACHE = 'odontopostop-v3'
+const SCOPE = self.registration.scope
+const HOME = SCOPE
+const PRECACHE = ['', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'].map((p) => SCOPE + p)
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)))
@@ -16,23 +19,33 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+/** Rede primeiro (para pegar atualizações) e, sem internet, a última cópia guardada. */
+function networkFirst(request, key = request) {
+  return fetch(request)
+    .then((response) => {
+      if (response.ok) {
+        const copy = response.clone()
+        caches.open(CACHE).then((cache) => cache.put(key, copy))
+      }
+      return response
+    })
+    .catch(() => caches.match(key))
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
-  // A API sempre vai direto ao servidor (dados dos pacientes não podem ficar desatualizados).
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return
 
-  // Páginas: tenta a rede primeiro (para pegar atualizações) e cai no cache offline.
+  // Páginas: sempre a versão mais nova; offline cai na cópia da página inicial.
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone()
-          caches.open(CACHE).then((cache) => cache.put('/', copy))
-          return response
-        })
-        .catch(() => caches.match('/')),
-    )
+    event.respondWith(networkFirst(request, HOME))
+    return
+  }
+
+  // O db.json é o banco de dados do site: nunca pode ficar desatualizado se houver internet.
+  if (url.pathname.endsWith('/db.json')) {
+    event.respondWith(networkFirst(request))
     return
   }
 

@@ -7,7 +7,8 @@ export function toInput({ id: _id, checkIns: _c, createdAt: _cr, updatedAt: _u, 
 
 /** Link da tela de login com o telefone do paciente já preenchido. */
 export function patientLoginLink(phone: string): string {
-  return `${window.location.origin}/entrar?tel=${encodeURIComponent(phone)}`
+  const { origin, pathname } = window.location
+  return `${origin}${pathname}#/entrar?tel=${encodeURIComponent(phone)}`
 }
 
 /** Mensagem de boas-vindas com link e código de acesso, para enviar ao paciente. */
