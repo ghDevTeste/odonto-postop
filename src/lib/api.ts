@@ -3,8 +3,9 @@
 import type { CheckInRecord, PatientInput, PatientRecord, Role, Session, SessionInfo } from '../types'
 import { ApiError } from './apiError'
 import { hashSecret, newAccessCode, verifySecret } from './crypto'
-import { exportDb, importDb, readDb, resetDb, syncBaseline, updateDb } from './db'
+import { exportDb, importDb, isValidPatient, mergePatient, readDb, resetDb, syncBaseline, updateDb } from './db'
 import type { DbData, StoredPatient } from './dbTypes'
+import { decodeShare, encodeShare, shareLink } from './share'
 import { evaluateTriage } from './triage'
 import { ValidationError, parseCheckInForm, parseLogin, parsePatientInput, parseSurgeonRegistration } from './validate'
 
@@ -132,6 +133,14 @@ async function run<T>(task: () => Promise<T>, { auth = false } = {}): Promise<T>
 }
 
 const newId = () => crypto.randomUUID()
+
+/** Resultado de abrir um link recebido. */
+export type ReceiveResult =
+  | { kind: 'patient'; name: string; phone: string }
+  | { kind: 'checkin'; name: string; patientId: string; added: number }
+
+const MAX_SHARED_CHECKINS = 10
+const MAX_SHARED_DOSES = 30
 
 export interface NewPatientResult {
   patient: PatientRecord
@@ -318,6 +327,80 @@ export const api = {
 
     takeDose: (medId: string) => changeDose(medId, true),
     undoDose: (medId: string) => changeDose(medId, false),
+  },
+
+  /** Compartilhamento por link (WhatsApp, e-mail…), sem servidor. */
+  share: {
+    /** Cirurgião → paciente: link com o cadastro e a rotina (as anotações internas não vão). */
+    patientLink: (id: string) =>
+      run(async () => {
+        const surgeonId = requireRole('cirurgiao')
+        const patient = ownPatient(await readDb(), surgeonId, id)
+        return shareLink(await encodeShare({ t: 'patient', patient: { ...patient, notes: '' } }))
+      }),
+
+    /** Paciente → cirurgião: link com os check-ins e as doses mais recentes. */
+    progressLink: () =>
+      run(async () => {
+        const patient = selfPatient(await readDb())
+        const doses = Object.fromEntries(patient.routine.meds.map((m) => [m.id, m.takenAt.slice(0, MAX_SHARED_DOSES)]))
+        return shareLink(
+          await encodeShare({
+            t: 'checkin',
+            patientId: patient.id,
+            patientName: patient.name,
+            checkIns: patient.checkIns.slice(0, MAX_SHARED_CHECKINS),
+            doses,
+          }),
+        )
+      }),
+
+    /** Abre um link recebido e junta o conteúdo aos dados deste aparelho. */
+    receive: (token: string) =>
+      run(async (): Promise<ReceiveResult> => {
+        const payload = await decodeShare(token)
+
+        if (payload.t === 'patient') {
+          const incoming = payload.patient
+          if (!isValidPatient(incoming)) throw new ApiError(400, 'Este link está incompleto ou danificado. Peça para enviarem de novo.')
+          await updateDb((data) => {
+            const index = data.patients.findIndex((p) => p.id === incoming.id)
+            if (index < 0) data.patients.push(structuredClone(incoming))
+            else data.patients[index] = mergePatient(data.patients[index], incoming)
+            data.deleted = data.deleted.filter((id) => id !== incoming.id)
+          })
+          return { kind: 'patient', name: incoming.name, phone: incoming.phone }
+        }
+
+        const surgeonId = readSession()?.role === 'cirurgiao' ? readSession()!.userId : null
+        if (!surgeonId) throw new ApiError(401, 'Entre na conta de cirurgião para receber este check-in.')
+        const added = await updateDb((data) => {
+          const patient = data.patients.find((p) => p.id === payload.patientId && p.surgeonId === surgeonId)
+          if (!patient) {
+            throw new ApiError(
+              404,
+              'Este paciente não está cadastrado neste aparelho. Se você usa o app instalado, abra-o e use "Receber check-in" colando a mensagem.',
+            )
+          }
+          const known = new Set(patient.checkIns.map((c) => c.id))
+          const fresh: CheckInRecord[] = []
+          for (const c of (Array.isArray(payload.checkIns) ? payload.checkIns : []).slice(0, MAX_SHARED_CHECKINS)) {
+            if (typeof c?.id !== 'string' || known.has(c.id) || Number.isNaN(new Date(c.createdAt).getTime())) continue
+            // A triagem é recalculada aqui: o resultado do link não é confiável por si só.
+            const form = parseCheckInForm(c.form)
+            fresh.push({ id: c.id, createdAt: new Date(c.createdAt).toISOString(), form, triage: evaluateTriage(form) })
+          }
+          patient.checkIns = [...fresh, ...patient.checkIns].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          for (const med of patient.routine.meds) {
+            const sent = payload.doses?.[med.id]
+            if (!Array.isArray(sent)) continue
+            const valid = sent.filter((t) => typeof t === 'string' && !Number.isNaN(new Date(t).getTime())).slice(0, MAX_SHARED_DOSES)
+            med.takenAt = [...new Set([...med.takenAt, ...valid])].sort((a, b) => b.localeCompare(a))
+          }
+          return fresh.length
+        })
+        return { kind: 'checkin', name: payload.patientName, patientId: payload.patientId, added }
+      }, { auth: true }),
   },
 
   /** Banco de dados do aparelho: exportar/importar o JSON e voltar ao db.json do site. */

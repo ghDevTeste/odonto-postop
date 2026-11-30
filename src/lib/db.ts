@@ -61,17 +61,11 @@ async function fetchBaseline(): Promise<DbData | null> {
   return data.demo ? rebaseDates(data) : data
 }
 
-/** Valida um documento vindo de arquivo (db.json do site ou importado pelo cirurgião). */
-export function parseDb(value: unknown): DbData {
-  const v = value as Partial<DbData> | null
-  if (!v || typeof v !== 'object' || v.version !== DB_VERSION || !Array.isArray(v.surgeons) || !Array.isArray(v.patients)) {
-    throw new ApiError(400, 'Este arquivo não é uma cópia de dados do OdontoPost-Op.')
-  }
+/** Confere se um cadastro de paciente tem a estrutura que as telas esperam. */
+export function isValidPatient(p: StoredPatient | null | undefined): p is StoredPatient {
   const isText = (x: unknown) => typeof x === 'string'
-  const surgeonsOk = v.surgeons.every((s) => s && isText(s.id) && isText(s.name) && isText(s.email) && isText(s.passwordHash))
-  const patientsOk = v.patients.every(
-    (p) =>
-      p &&
+  return Boolean(
+    p &&
       isText(p.id) &&
       isText(p.name) &&
       isText(p.phone) &&
@@ -82,7 +76,17 @@ export function parseDb(value: unknown): DbData {
       p.routine.meds.every((m) => Array.isArray(m.takenAt)) &&
       Array.isArray(p.routine.careTips),
   )
-  if (!surgeonsOk || !patientsOk) throw new ApiError(400, 'Este arquivo parece danificado ou incompleto.')
+}
+
+/** Valida um documento vindo de arquivo (db.json do site ou importado pelo cirurgião). */
+export function parseDb(value: unknown): DbData {
+  const v = value as Partial<DbData> | null
+  if (!v || typeof v !== 'object' || v.version !== DB_VERSION || !Array.isArray(v.surgeons) || !Array.isArray(v.patients)) {
+    throw new ApiError(400, 'Este arquivo não é uma cópia de dados do OdontoPost-Op.')
+  }
+  const isText = (x: unknown) => typeof x === 'string'
+  const surgeonsOk = v.surgeons.every((s) => s && isText(s.id) && isText(s.name) && isText(s.email) && isText(s.passwordHash))
+  if (!surgeonsOk || !v.patients.every(isValidPatient)) throw new ApiError(400, 'Este arquivo parece danificado ou incompleto.')
   return {
     version: DB_VERSION,
     revision: typeof v.revision === 'string' ? v.revision : new Date().toISOString(),
@@ -115,6 +119,24 @@ function rebaseDates(data: DbData): DbData {
 
 const byNewest = (a: string, b: string) => b.localeCompare(a)
 
+/**
+ * Junta duas cópias do mesmo paciente: o cadastro/rotina mais recente vence, e os check-ins e as doses
+ * registrados em qualquer uma delas são mantidos.
+ */
+export function mergePatient(mine: StoredPatient, incoming: StoredPatient): StoredPatient {
+  const winner: StoredPatient = structuredClone(incoming.updatedAt >= mine.updatedAt ? incoming : mine)
+  const checkIns = new Map([...incoming.checkIns, ...mine.checkIns].map((c) => [c.id, c]))
+  winner.checkIns = [...checkIns.values()].sort((a, b) => byNewest(a.createdAt, b.createdAt))
+  for (const med of winner.routine.meds) {
+    const doses = [
+      ...(incoming.routine.meds.find((m) => m.id === med.id)?.takenAt ?? []),
+      ...(mine.routine.meds.find((m) => m.id === med.id)?.takenAt ?? []),
+    ]
+    med.takenAt = [...new Set(doses)].sort(byNewest)
+  }
+  return winner
+}
+
 /** Une o db.json publicado ao banco do aparelho: o cadastro mais recente vence; check-ins e doses de ambos são mantidos. */
 function mergeBaseline(local: DbData, base: DbData): DbData {
   const merged: DbData = structuredClone(local)
@@ -124,19 +146,8 @@ function mergeBaseline(local: DbData, base: DbData): DbData {
   }
   for (const incoming of base.patients) {
     const index = merged.patients.findIndex((p) => p.id === incoming.id)
-    if (index < 0) {
-      merged.patients.push(structuredClone(incoming))
-      continue
-    }
-    const mine = merged.patients[index]
-    const winner: StoredPatient = structuredClone(incoming.updatedAt >= mine.updatedAt ? incoming : mine)
-    const checkIns = new Map([...incoming.checkIns, ...mine.checkIns].map((c) => [c.id, c]))
-    winner.checkIns = [...checkIns.values()].sort((a, b) => byNewest(a.createdAt, b.createdAt))
-    for (const med of winner.routine.meds) {
-      const doses = [...(incoming.routine.meds.find((m) => m.id === med.id)?.takenAt ?? []), ...(mine.routine.meds.find((m) => m.id === med.id)?.takenAt ?? [])]
-      med.takenAt = [...new Set(doses)].sort(byNewest)
-    }
-    merged.patients[index] = winner
+    if (index < 0) merged.patients.push(structuredClone(incoming))
+    else merged.patients[index] = mergePatient(merged.patients[index], incoming)
   }
   // Pacientes excluídos (aqui ou no db.json publicado) não voltam.
   merged.patients = merged.patients.filter((p) => !merged.deleted.includes(p.id))

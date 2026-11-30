@@ -20,6 +20,8 @@ import { buttonStyles, cn } from '../lib/styles'
 import { getDoseStatus, statusPriority } from '../lib/medication'
 import { formatDayTime, isSameDay, recoveryDay } from '../lib/time'
 import { formatPhone, toE164, whatsappLink } from '../lib/whatsapp'
+import { api } from '../lib/api'
+import { useShareLink } from '../lib/useShareLink'
 import { usePatient } from '../store/PatientStore'
 
 const TILE_TONE = {
@@ -84,7 +86,11 @@ export default function HomePage() {
   const tips = careTipsForDay(careTips, day)
   const firstName = patient.name.split(' ')[0]
   const medsDue = meds.some((m) => ['atrasada', 'agora'].includes(getDoseStatus(m, now).kind))
-  const whatsMsg = `Olá, ${patient.dentistName}. Sou ${patient.name} e tenho uma dúvida sobre meu pós-operatório.`
+  // O link leva ao dentista os check-ins e as doses registrados até agora.
+  const progressLink = useShareLink(() => api.share.progressLink(), [checkIns.length, meds.length])
+  const whatsMsg =
+    `Olá, ${patient.dentistName}. Sou ${patient.name} e tenho uma dúvida sobre meu pós-operatório.` +
+    (progressLink ? `\n\nMeu acompanhamento: ${progressLink}` : '')
 
   return (
     <div className="grid animate-fade-in gap-4 md:grid-cols-2">

@@ -1,12 +1,14 @@
 import { Camera, ClipboardCheck, Database, HeartPulse, Home, Loader2, Phone, Pill, UserPlus, Users } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { getDoseStatus } from '../lib/medication'
 import { isSameDay, useNow } from '../lib/time'
 import { useAuth } from '../store/AuthStore'
 import { PatientDataProvider, usePatientStore } from '../store/PatientStore'
 import { SurgeonDataProvider, useSurgeonStore } from '../store/SurgeonStore'
 import type { Role } from '../types'
+import { api } from '../lib/api'
+import { takePendingReceive } from '../lib/pendingReceive'
 import { toE164 } from '../lib/whatsapp'
 import DataDialog from './DataDialog'
 import Layout, { Toast, sidebarButton, type NavItem } from './Layout'
@@ -117,7 +119,25 @@ export function SurgeonArea() {
 
 function SurgeonShell() {
   const { surgeon, status, error, reload } = useSurgeonStore()
+  const { notify } = useAuth()
+  const navigate = useNavigate()
   const [dataOpen, setDataOpen] = useState(false)
+
+  // Link de check-in aberto antes do login: é recebido agora.
+  useEffect(() => {
+    const token = takePendingReceive()
+    if (!token) return
+    api.share.receive(token).then(
+      (result) => {
+        void reload()
+        notify(result.kind === 'checkin' ? `Check-in de ${result.name} recebido.` : 'Link recebido.')
+        if (result.kind === 'checkin') navigate(`/dentista/paciente/${result.patientId}`)
+      },
+      (err: Error) => notify(err.message),
+    )
+    // só ao abrir a área do cirurgião
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const nav: NavItem[] = [
     { to: '/dentista', label: 'Pacientes', icon: Users, end: true },
@@ -135,7 +155,7 @@ function SurgeonShell() {
         sidebarExtra={
           <button onClick={() => setDataOpen(true)} className={sidebarButton}>
             <Database className="size-4" />
-            Dados e publicação
+            Cópia de segurança
           </button>
         }
       />

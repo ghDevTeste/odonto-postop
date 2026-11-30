@@ -9,6 +9,7 @@ import MedicationsPage from './pages/MedicationsPage'
 import PatientDetailPage from './pages/PatientDetailPage'
 import PatientFormPage from './pages/PatientFormPage'
 import PhotosPage from './pages/PhotosPage'
+import ReceivePage from './pages/ReceivePage'
 import RegisterPage from './pages/RegisterPage'
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
     <Routes>
       {/* Acesso */}
       <Route path="entrar" element={<GuestOnly><LoginPage /></GuestOnly>} />
+      <Route path="receber" element={<ReceivePage />} />
       <Route path="cadastro" element={<GuestOnly><RegisterPage /></GuestOnly>} />
 
       {/* Conta de paciente */}

@@ -120,7 +120,7 @@ export default function Layout({ area, userName, nav, meds = [], data, sidebarEx
           <div className="flex items-center gap-2">
             {headerExtra}
             {onOpenData && (
-              <button onClick={onOpenData} aria-label="Dados e publicação" title="Dados e publicação" className={headerButton}>
+              <button onClick={onOpenData} aria-label="Cópia de segurança" title="Cópia de segurança" className={headerButton}>
                 <Database className="size-4" />
               </button>
             )}

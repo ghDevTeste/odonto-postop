@@ -9,6 +9,7 @@ import {
   Pencil,
   Phone,
   Pill,
+  RefreshCw,
   Trash2,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -26,7 +27,9 @@ import {
   TRIAGE_STYLE,
 } from '../lib/labels'
 import { dosesToday, getDoseStatus } from '../lib/medication'
+import { api } from '../lib/api'
 import { accessMessage, formatDateOnly, toInput } from '../lib/patient'
+import { useShareLink } from '../lib/useShareLink'
 import { buttonStyles, cn } from '../lib/styles'
 import { formatDayTime, recoveryDay } from '../lib/time'
 import { maskCode } from '../lib/mask'
@@ -52,6 +55,9 @@ export default function PatientDetailPage() {
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true, state: null })
   }, [location.state, location.pathname, navigate])
+
+  // Link que entrega ao paciente a rotina mais recente (refeito quando o cadastro muda).
+  const updateLink = useShareLink(() => api.share.patientLink(id ?? ''), [id, patient?.updatedAt])
 
   if (!patient)
     return (
@@ -131,6 +137,20 @@ export default function PatientDetailPage() {
           <KeyRound className="size-4" />
           Novo código de acesso
         </button>
+        {updateLink && (
+          <a
+            href={whatsappLink(
+              patient.phone,
+              `Olá, ${patient.name.split(' ')[0]}! Atualizei a sua rotina pós-operatória. Toque para atualizar o seu app: ${updateLink}`,
+            )}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonStyles.secondary}
+          >
+            <RefreshCw className="size-4" />
+            Enviar atualização
+          </a>
+        )}
         <a href={whatsappLink(patient.phone)} target="_blank" rel="noreferrer" className={buttonStyles.whatsapp}>
           <MessageCircle className="size-4" />
           WhatsApp
@@ -280,7 +300,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Exibe o código de acesso (só existe em claro neste momento) e ajuda a enviá-lo ao paciente. */
 function AccessCodeModal({ patient, code, onClose }: { patient: PatientRecord; code: string; onClose: () => void }) {
   const { notify } = useAuth()
-  const message = accessMessage(patient.name, patient.phone, code)
+  const link = useShareLink(() => api.share.patientLink(patient.id), [patient.id, patient.updatedAt])
+  const message = link ? accessMessage(patient.name, link, code) : ''
 
   const copy = async () => {
     try {
@@ -300,19 +321,24 @@ function AccessCodeModal({ patient, code, onClose }: { patient: PatientRecord; c
         <p className="rounded-2xl bg-teal-50 py-4 font-mono text-4xl font-black tracking-[0.3em] text-teal-700 dark:bg-teal-950/50 dark:text-teal-300">
           {maskCode(code)}
         </p>
-        <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          <strong>Antes de enviar:</strong> o paciente só consegue entrar depois que você publicar os dados (menu
-          <em>Dados e publicação</em>, e siga os passos).
+        <p className="rounded-xl bg-teal-50 px-3 py-2 text-xs text-teal-900 dark:bg-teal-950/40 dark:text-teal-200">
+          A mensagem leva um link que já entrega o cadastro ao app do paciente. Ele toca no link e digita o código.
         </p>
         <p className="text-xs text-slate-400">
           Por segurança o código não fica visível depois. Se ele se perder, gere um novo.
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
-          <a href={whatsappLink(patient.phone, message)} target="_blank" rel="noreferrer" className={buttonStyles.whatsapp}>
+          <a
+            href={link ? whatsappLink(patient.phone, message) : undefined}
+            aria-disabled={!link}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(buttonStyles.whatsapp, !link && 'pointer-events-none opacity-60')}
+          >
             <MessageCircle className="size-4" />
             Enviar por WhatsApp
           </a>
-          <button onClick={copy} className={buttonStyles.secondary}>
+          <button onClick={copy} disabled={!link} className={buttonStyles.secondary}>
             <Copy className="size-4" />
             Copiar mensagem
           </button>

@@ -26,8 +26,9 @@ import {
   TRIAGE_STYLE,
 } from '../lib/labels'
 import { formatDayTime, recoveryDay } from '../lib/time'
+import { useShareLink } from '../lib/useShareLink'
 import { toE164, whatsappLink } from '../lib/whatsapp'
-import { ApiError } from '../lib/api'
+import { ApiError, api } from '../lib/api'
 import { usePatient, usePatientStore } from '../store/PatientStore'
 import type { Bleeding, CheckInForm, CheckInRecord, PainEvolution, ParesthesiaSite, PatientRecord, Swelling } from '../types'
 
@@ -394,7 +395,7 @@ function Checkbox({
   )
 }
 
-function buildReport(record: CheckInRecord, patient: PatientRecord): string {
+function buildReport(record: CheckInRecord, patient: PatientRecord, link: string | null): string {
   const { form, triage } = record
   const day = recoveryDay(patient.surgeryDate, new Date(record.createdAt).getTime())
   const lines = [
@@ -407,6 +408,7 @@ function buildReport(record: CheckInRecord, patient: PatientRecord): string {
   ]
   if (triage.flags.length) lines.push('', 'Sinais identificados:', ...triage.flags.map((f) => `• ${f.label}`))
   if (form.notes.trim()) lines.push('', `Observações: ${form.notes.trim()}`)
+  if (link) lines.push('', `Toque para receber no app: ${link}`)
   return lines.join('\n')
 }
 
@@ -421,6 +423,8 @@ function TriageResultView({
 }) {
   const { level, flags } = record.triage
   const style = TRIAGE_STYLE[level]
+  // Link que entrega este check-in (e as doses) ao app do cirurgião.
+  const link = useShareLink(() => api.share.progressLink(), [record.id])
 
   const message = {
     VERMELHO:
@@ -491,7 +495,7 @@ function TriageResultView({
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <a
-          href={whatsappLink(patient.dentistPhone, buildReport(record, patient))}
+          href={whatsappLink(patient.dentistPhone, buildReport(record, patient, link))}
           target="_blank"
           rel="noreferrer"
           className={buttonStyles.whatsapp}

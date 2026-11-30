@@ -1,7 +1,8 @@
-import { AlertTriangle, ChevronRight, Plus, Search } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Inbox, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useLayoutContext } from '../components/Layout'
+import ReceiveDialog from '../components/ReceiveDialog'
 import { Card, PageHeader, TriageBadge } from '../components/ui'
 import { EVOLUTION_LABEL, TRIAGE_STYLE } from '../lib/labels'
 import { buttonStyles, cn } from '../lib/styles'
@@ -22,6 +23,7 @@ export default function DentistPage() {
   const [statusTab, setStatusTab] = useState<PatientStatus>('ativo')
   const [filter, setFilter] = useState<Filter>('TODOS')
   const [query, setQuery] = useState('')
+  const [receiving, setReceiving] = useState(false)
 
   const inTab = useMemo(() => patients.filter((p) => p.status === statusTab), [patients, statusTab])
 
@@ -51,12 +53,19 @@ export default function DentistPage() {
         title="Portal do cirurgião"
         subtitle="Pacientes, rotinas pós-cirúrgicas e check-ins"
         action={
-          <Link to="/dentista/novo" className={buttonStyles.primary}>
-            <Plus className="size-4" />
-            Novo paciente
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setReceiving(true)} className={buttonStyles.secondary}>
+              <Inbox className="size-4" />
+              Receber check-in
+            </button>
+            <Link to="/dentista/novo" className={buttonStyles.primary}>
+              <Plus className="size-4" />
+              Novo paciente
+            </Link>
+          </div>
         }
       />
+      {receiving && <ReceiveDialog onClose={() => setReceiving(false)} />}
 
       <div className="flex gap-1 rounded-xl bg-slate-200/60 p-1 text-sm font-bold dark:bg-slate-800/60" role="tablist">
         {(

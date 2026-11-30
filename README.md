@@ -20,28 +20,33 @@ Cada conta é redirecionada para a sua área; a outra fica inacessível. As anot
 
 ## Como funciona (sem backend)
 
-O app é 100% estático e roda no **GitHub Pages**. O banco de dados é **um único arquivo JSON**:
+O app é 100% estático e roda no **GitHub Pages**. Não há servidor: os dados ficam no **`localStorage` de cada aparelho** e são **compartilhados por links** que cirurgião e paciente trocam pelo WhatsApp (ou e-mail).
 
-- `public/db.json` é publicado junto com o site e é o **ponto de partida** (cirurgiões, pacientes, rotinas, códigos de acesso).
-- Tudo que muda no uso (contas novas, check-ins, doses, pacientes cadastrados) é gravado no **`localStorage` do aparelho**.
-- Quando o site publica um `db.json` novo (campo `revision` diferente), o app o **mescla** ao que já existe no aparelho: cadastros novos entram, o cadastro mais recente vence e os check-ins/doses locais são mantidos.
+| Quem envia | O que leva o link | Quem recebe | O que acontece |
+| --- | --- | --- | --- |
+| Cirurgião | cadastro + rotina do paciente (sem as anotações internas) e o hash do código de acesso | Paciente | toca no link, o cadastro entra no app dele e ele digita o código |
+| Paciente | check-ins e doses registrados | Cirurgião | toca no link (ou cola a mensagem em **Receber check-in**), o app junta ao paciente e recalcula a triagem |
 
-> **Importante:** como não há servidor, os dados **não são compartilhados em tempo real** entre aparelhos. O check-in feito no celular do paciente fica nesse celular (o paciente o envia à clínica pelo WhatsApp, botão na tela de resultado; em caso VERMELHO há também o botão de ligar).
+- **Novo paciente:** ao cadastrar, o app mostra o código de acesso e a mensagem de WhatsApp com o link. Para mandar mudanças de rotina, use **Enviar atualização** na ficha do paciente.
+- **Check-in:** a tela de resultado envia o relatório pelo WhatsApp com o link do app; em caso VERMELHO há também o botão de ligar. O botão "Falar com o dentista" da tela inicial também leva o acompanhamento.
+- Receber o mesmo link duas vezes não duplica nada; check-ins e doses de qualquer um dos lados são mantidos.
+- O link vai no endereço (`#/receber?d=...`), com o conteúdo comprimido (≈1–3 mil caracteres). Se o WhatsApp abrir o link em outro navegador (ex.: cirurgião com o app instalado no iPhone), copie a mensagem e cole em **Receber check-in**.
+- **Cópia de segurança** (menu lateral / ícone de banco de dados no celular): salva todos os dados do aparelho em um arquivo, recupera uma cópia ou apaga os dados do aparelho.
 
-### Fluxo para cadastrar um paciente
+### `public/db.json` (ponto de partida opcional)
 
-1. O cirurgião entra no app, cadastra o paciente e copia a mensagem de WhatsApp com o código de acesso.
-2. Em **Dados e publicação** (barra lateral no computador; ícone de banco de dados no cabeçalho do celular), toque em **Salvar arquivo de dados** (ou **Enviar o arquivo**, que compartilha pelo WhatsApp/e-mail) e entregue o arquivo a quem cuida do repositório, que deve substituir `public/db.json` no repositório (commit + push). O GitHub Actions publica o site.
-3. O paciente abre o link, entra com telefone + código e o cadastro dele é carregado do `db.json` publicado.
+O `public/db.json` publicado com o site é um ponto de partida: no primeiro uso o app o carrega, e quando uma nova versão é publicada (campo `revision`) ele é **mesclado** aos dados do aparelho (cadastros novos entram, o mais recente vence, check-ins e doses locais são mantidos; `deleted` impede pacientes excluídos de voltarem). Hoje ele só tem dados de **demonstração**; para começar vazio use `npm run gen:db:vazio`. Para distribuir cadastros em lote, o arquivo salvo em **Cópia de segurança** pode substituir `public/db.json` (commit + push; o GitHub Actions publica).
 
-Na mesma janela, **Recuperar uma cópia de segurança** (substitui os dados deste aparelho pelo arquivo) e **Desfazer alterações deste aparelho** (volta ao `db.json` publicado). Pacientes excluídos ficam registrados no campo `deleted` do arquivo para não reaparecerem. Se o login do paciente falhar, o app confere o `db.json` publicado de novo antes de recusar.
+### Limites
+
+- Não é tempo real: cada lado só vê o que o outro enviou por link.
+- As anotações internas do cirurgião ficam só no aparelho dele (não vão nos links), mas entram na cópia de segurança e no `db.json` se você o publicar.
 
 ### Segurança e privacidade (leia antes de usar com pacientes reais)
 
-- O `db.json` é um arquivo **público** (se o repositório/site for público). Nele ficam nomes, telefones, procedimentos e check-ins. Para dados reais de pacientes use um repositório **privado** com Pages privado (plano pago) ou outro host com acesso restrito, e avalie a LGPD.
-- As **anotações internas** (`notes`) não são exibidas ao paciente, mas estão gravadas no `db.json` público e no armazenamento do aparelho dele. Não escreva nada sensível nelas.
-- O login (senha do cirurgião / código de 6 dígitos do paciente) é conferido **no navegador** contra hashes PBKDF2 do `db.json`. Ele separa as telas, mas **não é uma barreira de segurança**: quem baixar o arquivo pode tentar adivinhar os códigos offline (6 dígitos são fáceis de quebrar).
-- Por isso o `public/db.json` do repositório contém apenas dados de **demonstração**. Para começar vazio: `npm run gen:db:vazio` (o primeiro cirurgião cria a conta em `#/cadastro`).
+- O link carrega dados de saúde do paciente. Quem tiver o link (ou a mensagem) consegue ler o conteúdo: envie só ao próprio paciente/cirurgião. Se publicar um `db.json` com pacientes reais em repositório público, ele fica aberto a qualquer pessoa; use repositório **privado** e avalie a LGPD.
+- O login (senha do cirurgião / código de 6 dígitos) é conferido **no navegador** contra hashes PBKDF2. Ele separa as telas, mas **não é uma barreira de segurança**: quem tiver o hash (por link ou arquivo) pode tentar adivinhar códigos offline (6 dígitos são fáceis de quebrar).
+- A triagem de um check-in recebido é recalculada no aparelho do cirurgião, mas o conteúdo em si vem do paciente.
 
 ## Comandos
 
@@ -66,6 +71,7 @@ src/
   store/                  AuthStore, PatientStore, SurgeonStore
   data/protocols.ts       medicações pré-definidas e rotinas da demonstração
   lib/db.ts               banco JSON: db.json publicado + localStorage, mesclagem, exportar/importar
+  lib/share.ts            links de compartilhamento (cadastro → paciente, check-in → cirurgião)
   lib/api.ts              regras de negócio (login, pacientes, check-ins, doses) sobre o banco
   lib/crypto.ts           hash PBKDF2 de senhas e códigos (Web Crypto)
   lib/validate.ts         validação dos formulários

@@ -76,7 +76,7 @@ export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonPro
       exportDb: async () => {
         try {
           saveFile('db.json', await api.data.exportJson())
-          notify('Arquivo salvo. Agora envie-o para quem cuida do site (passo 2).')
+          notify('Cópia salva neste aparelho.')
         } catch (err) {
           notify((err as Error).message)
         }
@@ -85,10 +85,10 @@ export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonPro
       shareDb: async () => {
         try {
           const file = new File([await api.data.exportJson()], 'db.json', { type: 'application/json' })
-          await navigator.share({ files: [file], title: 'Dados do OdontoPost-Op' })
+          await navigator.share({ files: [file], title: 'Cópia de segurança do OdontoPost-Op' })
         } catch (err) {
           // Cancelar o compartilhamento não é um erro.
-          if ((err as Error).name !== 'AbortError') notify('Não foi possível compartilhar. Use "Salvar arquivo de dados".')
+          if ((err as Error).name !== 'AbortError') notify('Não foi possível compartilhar. Use "Salvar cópia".')
         }
       },
       importDb: async (file) => {
@@ -105,7 +105,7 @@ export function SurgeonDataProvider({ surgeon, children }: { surgeon: SurgeonPro
         try {
           await api.data.reset()
           clearSession()
-          notify('Alterações desfeitas. Entre novamente.')
+          notify('Dados apagados. Entre novamente.')
         } catch (err) {
           notify((err as Error).message)
         }

@@ -6,18 +6,15 @@ export function toInput({ id: _id, checkIns: _c, createdAt: _cr, updatedAt: _u, 
   return input
 }
 
-/** Link da tela de login com o telefone do paciente já preenchido. */
-export function patientLoginLink(phone: string): string {
-  const { origin, pathname } = window.location
-  return `${origin}${pathname}#/entrar?tel=${encodeURIComponent(phone)}`
-}
-
-/** Mensagem de boas-vindas com link e código de acesso, para enviar ao paciente. */
-export function accessMessage(name: string, phone: string, code: string): string {
+/**
+ * Mensagem de boas-vindas para enviar ao paciente. O link (ver api.share.patientLink) já entrega o
+ * cadastro ao app dele; o paciente só precisa digitar o código de acesso.
+ */
+export function accessMessage(name: string, link: string, code: string): string {
   return [
     `Olá, ${name.split(' ')[0]}! Seu acompanhamento pós-operatório já está disponível.`,
     '',
-    `Acesse: ${patientLoginLink(phone)}`,
+    `Toque para abrir o seu acompanhamento: ${link}`,
     `Seu código de acesso: *${maskCode(code)}*`,
     '',
     'Dica: depois de entrar, adicione o app à tela de início do celular.',
